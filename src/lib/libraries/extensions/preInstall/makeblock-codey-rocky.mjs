@@ -15,8 +15,16 @@ import {tr, defaultText} from './runtime-texts.mjs';
 const EXTENSION_ID = 'makeblockCodeyRocky';
 const iconURL = deviceIconURL('codeyRocky');
 
-// In live mode Codey evaluates one Python call per frame with `codey` and `rocky` loaded.
-const ROCKY_STOP = 'rocky.stop()';
+// In live mode Codey evaluates one Python expression per frame. Unlike CyberPi,
+// its live namespace is not guaranteed to have `codey` and `rocky` imported
+// (a bare `rocky.forward()` would then fail with NameError and Rocky would not
+// move), so every call reaches the modules through __import__, which returns the
+// already loaded module when it is there.
+const CODEY = "__import__('codey')";
+const ROCKY = "__import__('rocky')";
+const codey = call => `${CODEY}.${call}`;
+const rocky = call => `${ROCKY}.${call}`;
+const ROCKY_STOP = rocky('stop()');
 const MOVES = {
     forward: 'forward',
     backward: 'backward',
@@ -29,7 +37,7 @@ const blockClass = class MakeblockCodeyRocky {
     constructor (runtime) {
         this.runtime = runtime;
         this.transport = new MakeblockSerialTransport('Codey Rocky', {
-            probe: 'codey.light_sensor.get_value()',
+            probe: codey('light_sensor.get_value()'),
             stop: ROCKY_STOP
         });
         this.motion = 0;
@@ -211,13 +219,13 @@ const blockClass = class MakeblockCodeyRocky {
         const method = Object.prototype.hasOwnProperty.call(MOVES, args.DIRECTION) && MOVES[args.DIRECTION];
         if (!method) throw new Error(tr('Invalid direction.', 'Dirección no válida.', 'Direcció no vàlida.'));
         const power = clamp(args.POWER, -100, 100);
-        return this.timedMotion(`rocky.${method}(${pyArgs(power)})`, args.SECONDS);
+        return this.timedMotion(rocky(`${method}(${pyArgs(power)})`), args.SECONDS);
     }
 
     drive (args) {
         const left = clamp(args.LEFT, -100, 100);
         const right = clamp(args.RIGHT, -100, 100);
-        return this.timedMotion(`rocky.drive(${pyArgs(left, right)})`, args.SECONDS);
+        return this.timedMotion(rocky(`drive(${pyArgs(left, right)})`), args.SECONDS);
     }
 
     stop () {
@@ -226,41 +234,41 @@ const blockClass = class MakeblockCodeyRocky {
     }
 
     showText (args) {
-        return this.transport.run(`codey.display.show(${pyArgs(String(args.TEXT))})`);
+        return this.transport.run(codey(`display.show(${pyArgs(String(args.TEXT))})`));
     }
 
     clearDisplay () {
-        return this.transport.run('codey.display.clear()');
+        return this.transport.run(codey('display.clear()'));
     }
 
     setLed (args) {
         const {r, g, b} = colorToRgb(args.COLOR);
-        return this.transport.run(`codey.led.show(${pyArgs(r, g, b)})`);
+        return this.transport.run(codey(`led.show(${pyArgs(r, g, b)})`));
     }
 
     playNote (args) {
         const note = clamp(args.NOTE, 48, 72);
         const beats = clamp(args.BEATS, 0, 16);
         // The robot answers when the note ends; allow for its length.
-        return this.transport.run(`codey.speaker.play_note(${pyArgs(note, beats)})`, {timeout: 3000 + (beats * 1500)});
+        return this.transport.run(codey(`speaker.play_note(${pyArgs(note, beats)})`), {timeout: 3000 + (beats * 1500)});
     }
 
     async buttonPressed (args) {
         const button = BUTTONS[String(args.BUTTON).toLowerCase()];
         if (!button) throw new Error(tr('Invalid button.', 'Botón no válido.', 'Botó no vàlid.'));
-        return (await this.transport.run(`codey.${button}.is_pressed()`)) === true;
+        return (await this.transport.run(codey(`${button}.is_pressed()`))) === true;
     }
 
     lightLevel () {
-        return this.transport.run('codey.light_sensor.get_value()');
+        return this.transport.run(codey('light_sensor.get_value()'));
     }
 
     loudness () {
-        return this.transport.run('codey.sound_sensor.get_loudness()');
+        return this.transport.run(codey('sound_sensor.get_loudness()'));
     }
 
     dial () {
-        return this.transport.run('codey.potentiometer.get_value()');
+        return this.transport.run(codey('potentiometer.get_value()'));
     }
 };
 

@@ -334,11 +334,19 @@ export class MakeblockF3Transport {
         }
     }
 
+    // Robots that were running their own program (Codey's factory demo, for
+    // example) can miss the first live-mode frame while they settle after the
+    // link opens, so the mode switch is repeated every few probes. Bluetooth
+    // gets more time than the cable.
     async waitForFirmware (epoch) {
-        const deadline = Date.now() + this.connectTimeout;
+        const total = this.kind === 'bluetooth' ? Math.max(this.connectTimeout, 10000) : this.connectTimeout;
+        const deadline = Date.now() + total;
         let lastError = timeoutError(tr('The robot did not answer in time.', 'El robot no respondió a tiempo.', 'El robot no ha respost a temps.'));
+        let probes = 0;
         while (Date.now() < deadline) {
             if (epoch !== this.epoch) throw cancelled();
+            if (probes > 0 && probes % 3 === 0) await this.write(modeFrame(MODE_LIVE));
+            probes++;
             try {
                 await this.send(this.probe || '1', {timeout: this.probeInterval});
                 return;
