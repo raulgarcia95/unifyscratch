@@ -490,11 +490,24 @@ class Blocks extends React.Component {
                 const {runtime, editingTarget} = this.props.vm;
                 const run = runtime._primitives[`${categoryInfo.id}_${opcode}`];
                 if (!run) return;
+                // A failed connection must be visible: before, it only went to the
+                // console, so a robot that linked by Bluetooth (and beeped) but never
+                // answered looked connected while every block silently failed.
+                const report = error => {
+                    log.warn(error);
+                    const message = error && error.message ? error.message : String(error || '');
+                    const name = error && error.name;
+                    const cancelledByUser = name === 'NotFoundError' || name === 'AbortError' ||
+                        /cancel|no port selected|no device selected|chooser/i.test(message);
+                    if (!message || cancelledByUser || typeof window === 'undefined' || !window.alert) return;
+                    // eslint-disable-next-line no-alert
+                    setTimeout(() => window.alert(message), 0);
+                };
                 try {
                     Promise.resolve(run({}, {runtime, target: editingTarget || runtime.getTargetForStage()}))
-                        .catch(error => log.warn(error));
+                        .catch(report);
                 } catch (error) {
-                    log.warn(error);
+                    report(error);
                 }
             });
         });

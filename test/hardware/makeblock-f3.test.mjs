@@ -19,9 +19,11 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 
 // A fake CyberPi/Codey that understands F3 frames and answers script frames.
 class FakeRobot {
-    constructor ({answer = () => 'None', silent = false} = {}) {
+    constructor ({answer = () => 'None', silent = false, modesNeeded = 0} = {}) {
         this.answer = answer;
         this.silent = silent;
+        // A robot busy with its own program ignores scripts until it has seen this many mode frames.
+        this.modesNeeded = modesNeeded;
         this.scripts = [];
         this.modes = [];
         this.closes = 0;
@@ -35,7 +37,7 @@ class FakeRobot {
                 const frame = decodeScriptReply(payload);
                 if (!frame) continue;
                 this.scripts.push(frame.text);
-                if (payload[1] === 1 && !this.silent) this.reply(frame.idx, `{'ret': ${this.answer(frame.text)}}`);
+                if (payload[1] === 1 && !this.silent && this.modes.length >= this.modesNeeded) this.reply(frame.idx, `{'ret': ${this.answer(frame.text)}}`);
             }
         }});
     }
@@ -164,13 +166,43 @@ test('Codey Rocky blocks keep their saved arguments and send codey/rocky calls',
     assert.equal(await extension.lightLevel(), 3);
     assert.throws(() => extension.move({DIRECTION: 'up', POWER: 1, SECONDS: 1}), /no válida/);
     assert.deepEqual(robot.scripts, [
-        'rocky.backward(40)',
-        'rocky.stop()',
-        'rocky.stop()',
-        'codey.speaker.play_note(72, 0.25)',
-        'codey.light_sensor.get_value()'
+        "__import__('rocky').backward(40)",
+        "__import__('rocky').stop()",
+        "__import__('rocky').stop()",
+        "__import__('codey').speaker.play_note(72, 0.25)",
+        "__import__('codey').light_sensor.get_value()"
     ]);
     await extension.disconnect();
+});
+
+test('Codey Rocky never relies on codey/rocky being imported in the live namespace', async () => {
+    const robot = new FakeRobot({answer: () => 'True'});
+    install(robot);
+    const extension = new Codey();
+    extension.transport.probeInterval = 50;
+    await extension.connect();
+    await extension.move({DIRECTION: 'forward', POWER: 50, SECONDS: 0.01});
+    await extension.showText({TEXT: 'hola'});
+    await extension.setLed({COLOR: '#00ff00'});
+    await extension.buttonPressed({BUTTON: 'a'});
+    await extension.stop();
+    await tick();
+    assert.ok(robot.scripts.length >= 6);
+    for (const script of robot.scripts) {
+        assert.match(script, /^__import__\('(codey|rocky)'\)\./, script);
+    }
+    assert.ok(robot.scripts.includes("__import__('rocky').forward(50)"));
+    await extension.disconnect();
+});
+
+test('the live-mode switch is repeated when the robot misses the first one', async () => {
+    const robot = new FakeRobot({answer: () => '1', modesNeeded: 2});
+    install(robot);
+    const transport = new MakeblockF3Transport('Codey Rocky', {probe: 'ping()', probeInterval: 20, connectTimeout: 2000});
+    await transport.connect();
+    assert.equal(transport.isConnected(), true);
+    assert.ok(robot.modes.length >= 2);
+    await transport.disconnect();
 });
 
 // A fake robot seen through Web Bluetooth: same F3 frames, 20-byte writes, notifications back.
