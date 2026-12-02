@@ -326,3 +326,12 @@ test('a busy USB port is retried once and then explained in Spanish', async () =
     await assert.rejects(extension.connect(), /Codey Rocky: No se ha podido abrir el puerto USB.*mBlock.*CH340/);
     assert.equal(extension.isConnected(), false);
 });
+
+test('Codey Rocky keeps a readable log of what it sent and what the robot answered', async () => {
+    const {extension} = await connected(Codey, () => "'ok'");
+    await extension.move({DIRECTION: 'forward', POWER: 50, SECONDS: 0.01});
+    const log = extension.robotLog();
+    assert.match(log, /-> #\d+\? __import__\('rocky'\)\.forward\(50\)/);
+    assert.match(log, /<- #\d+ \{'ret': 'ok'\}/);
+    await extension.disconnect();
+});
