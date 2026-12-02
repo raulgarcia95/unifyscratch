@@ -173,6 +173,9 @@ export class BluetoothSerialPort {
         const {tx, rx} = await pickCharacteristics(service);
         this.tx = tx;
         this.rx = rx;
+        const short = uuid => String(uuid || '').slice(4, 8);
+        this.description = `${device.name || ''} svc ${short(service.uuid)} tx ${short(tx.uuid)}` +
+            `${tx.properties.writeWithoutResponse ? '(nr)' : '(r)'} rx ${short(rx.uuid)}`;
         let output = null;
         const finish = () => {
             if (!output) return;
@@ -313,6 +316,20 @@ export class MakeblockF3Transport {
         this.sleepers = new Set();
         this.parser = new FrameParser();
         this.lastError = '';
+        // Last exchanges with the robot, readable from a diagnostics block.
+        this.history = [];
+    }
+
+    // Keeps the last few exchanges so a user without developer tools can report them.
+    note (text) {
+        const time = new Date().toISOString()
+            .slice(11, 19);
+        this.history.push(`${time} ${text}`);
+        if (this.history.length > 8) this.history.shift();
+    }
+
+    diagnostics () {
+        return this.history.join('  |  ');
     }
 
     isConnected () {
@@ -341,6 +358,8 @@ export class MakeblockF3Transport {
                 throw new Error(bluetooth ? tr('Bluetooth connection not available.', 'Conexión Bluetooth no disponible.', 'Connexió Bluetooth no disponible.') : tr('USB port not available.', 'Puerto USB no disponible.', 'Port USB no disponible.'));
             }
             this.parser = new FrameParser();
+            this.history = [];
+            this.note(bluetooth ? `BLE ${selected.description || ''}`.trim() : 'USB');
             this.reader = selected.readable.getReader();
             this.readTask = this.readLoop(this.reader);
             // Ask for live mode, then ping until the firmware answers a script frame.
@@ -423,7 +442,13 @@ export class MakeblockF3Transport {
 
     handlePayload (payload) {
         const reply = decodeScriptReply(payload);
-        if (!reply) return;
+        if (!reply) {
+            const head = payload.slice(0, 12).map(byte => byte.toString(16).padStart(2, '0'))
+                .join(' ');
+            this.note(`<- [${head}${payload.length > 12 ? ' …' : ''}]`);
+            return;
+        }
+        this.note(`<- #${reply.idx} ${reply.text.slice(0, 120)}`);
         const waiter = this.pending.get(reply.idx);
         if (waiter) waiter.resolve(reply.text);
     }
@@ -456,6 +481,7 @@ export class MakeblockF3Transport {
     async send (script, {reply = true, timeout = this.timeout} = {}) {
         const idx = this.nextIdx();
         if (!reply) {
+            this.note(`-> #${idx} ${script}`);
             await this.write(scriptFrame(script, idx, false));
             return '';
         }
@@ -468,8 +494,9 @@ export class MakeblockF3Transport {
                 else resolve(text);
             };
             this.pending.set(idx, {resolve: text => finish(null, text), reject: error => finish(error)});
-            timer = setTimeout(() => finish(timeoutError(tr('The robot did not answer in time.', 'El robot no respondió a tiempo.', 'El robot no ha respost a temps.'))), timeout);
+            timer = setTimeout(() => finish(this.note(`#${idx} ${tr('no answer', 'sin respuesta', 'sense resposta')}`) || timeoutError(tr('The robot did not answer in time.', 'El robot no respondió a tiempo.', 'El robot no ha respost a temps.'))), timeout);
         });
+        this.note(`-> #${idx}? ${script}`);
         try {
             await this.write(scriptFrame(script, idx, true));
         } catch (error) {

@@ -68,6 +68,9 @@ const blockClass = class MakeblockCodeyRocky {
                 {opcode: 'connectionError',
                     blockType: 'reporter',
                     text: msg('connectionError', 'last connection error')},
+                {opcode: 'robotLog',
+                    blockType: 'reporter',
+                    text: msg('robotLog', 'robot messages (diagnostics)')},
                 '---',
                 {
                     opcode: 'move',
@@ -194,6 +197,10 @@ const blockClass = class MakeblockCodeyRocky {
 
     connectionError () {
         return this.transport.lastError;
+    }
+
+    robotLog () {
+        return this.transport.diagnostics();
     }
 
     runPython () {
