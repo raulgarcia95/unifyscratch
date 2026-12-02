@@ -135,6 +135,7 @@ export const pyArgs = (...values) => values.map(value => {
 export const BLE_SERVICES = [0xFFE1, 0xFFE0];
 export const BLE_NAME_PREFIXES = ['Makeblock', 'CyberPi', 'Codey', 'mBot'];
 const BLE_CHUNK = 20;
+const BLE_MAX_WRITE = 512;
 
 const pickCharacteristics = async service => {
     const all = await service.getCharacteristics();
@@ -206,6 +207,18 @@ export class BluetoothSerialPort {
         this.writable = new WritableStream({
             write: async data => {
                 const bytes = Uint8Array.from(data);
+                // Some firmwares (Codey) seem to read each Bluetooth write as one
+                // frame, so with wholeFrames the frame goes in a single write when
+                // the link accepts it, and in 20-byte pieces otherwise.
+                if (this.wholeFrames && bytes.length > BLE_CHUNK && bytes.length <= BLE_MAX_WRITE) {
+                    try {
+                        await write(bytes);
+                        return;
+                    } catch (error) {
+                        this.wholeFrames = false;
+                        if (this.onFallback) this.onFallback(error);
+                    }
+                }
                 for (let start = 0; start < bytes.length; start += BLE_CHUNK) {
                     await write(bytes.slice(start, start + BLE_CHUNK));
                 }
@@ -296,10 +309,15 @@ export class MakeblockF3Transport {
         baudRate = 115200,
         timeout = 3000,
         connectTimeout = 6000,
-        probeInterval = 400
+        probeInterval = 400,
+        bleWholeFrames = false
     } = {}) {
         this.label = label;
-        this.probe = probe;
+        // One probe script, or several tried in turn (the first answered wins).
+        this.probes = (Array.isArray(probe) ? probe : [probe]).filter(Boolean);
+        if (this.probes.length === 0) this.probes = ['1'];
+        this.probeAnswered = '';
+        this.bleWholeFrames = bleWholeFrames;
         this.stopCode = stop;
         this.baudRate = baudRate;
         this.timeout = timeout;
@@ -318,18 +336,40 @@ export class MakeblockF3Transport {
         this.lastError = '';
         // Last exchanges with the robot, readable from a diagnostics block.
         this.history = [];
+        this.received = [];
+    }
+
+    get probe () {
+        return this.probes[0];
     }
 
     // Keeps the last few exchanges so a user without developer tools can report them.
-    note (text) {
+    // Repeated lines (the same text apart from the frame number) are counted, not repeated.
+    note (text, key = String(text).replace(/#\d+/g, '#')) {
         const time = new Date().toISOString()
             .slice(11, 19);
-        this.history.push(`${time} ${text}`);
-        if (this.history.length > 8) this.history.shift();
+        const last = this.history[this.history.length - 1];
+        if (last && last.key === key) {
+            last.count++;
+            last.time = time;
+            return;
+        }
+        this.history.push({key, text, time, count: 1});
+        if (this.history.length > 10) this.history.shift();
+    }
+
+    // Frames from the robot are kept apart so the probes cannot push them out.
+    noteReceived (text) {
+        const time = new Date().toISOString()
+            .slice(11, 19);
+        this.received.push(`${time} ${text}`);
+        if (this.received.length > 4) this.received.shift();
     }
 
     diagnostics () {
-        return this.history.join('  |  ');
+        const sent = this.history.map(line => `${line.time} ${line.text}${line.count > 1 ? ` (×${line.count})` : ''}`);
+        const got = this.received.length ? this.received.join('  |  ') : tr('nothing', 'nada', 'res');
+        return `${tr('RECEIVED', 'RECIBIDO', 'REBUT')}: ${got}  ||  ${sent.join('  |  ')}`;
     }
 
     isConnected () {
@@ -353,13 +393,19 @@ export class MakeblockF3Transport {
             const selected = await requestPort(this.kind);
             if (epoch !== this.epoch) throw cancelled();
             this.port = selected;
+            if (bluetooth) {
+                selected.wholeFrames = this.bleWholeFrames;
+                selected.onFallback = error => this.note(`BLE: ${tr('single writes refused, using 20-byte pieces', 'escritura entera rechazada, se usan trozos de 20 bytes', 'escriptura sencera rebutjada, s’usen trossos de 20 bytes')} (${error.message})`);
+            }
             await (bluetooth ? selected.open() : openSerialPort(selected, this.baudRate));
             if (!selected.readable || !selected.writable) {
                 throw new Error(bluetooth ? tr('Bluetooth connection not available.', 'Conexión Bluetooth no disponible.', 'Connexió Bluetooth no disponible.') : tr('USB port not available.', 'Puerto USB no disponible.', 'Port USB no disponible.'));
             }
             this.parser = new FrameParser();
             this.history = [];
-            this.note(bluetooth ? `BLE ${selected.description || ''}`.trim() : 'USB');
+            this.received = [];
+            this.probeAnswered = '';
+            this.note(bluetooth ? `BLE ${selected.description || ''}${this.bleWholeFrames ? ' whole' : ''}`.trim() : 'USB');
             this.reader = selected.readable.getReader();
             this.readTask = this.readLoop(this.reader);
             // Ask for live mode, then ping until the firmware answers a script frame.
@@ -386,6 +432,7 @@ export class MakeblockF3Transport {
                         'i que mBlock o una altra pestanya no està fent servir el port.');
             }
             this.lastError = `${this.label}: ${reason}`;
+            this.note(`${tr('CONNECTION FAILED', 'CONEXIÓN FALLIDA', 'CONNEXIÓ FALLIDA')}: ${reason}`);
             await this.closePort();
             throw new Error(this.lastError);
         } finally {
@@ -406,8 +453,10 @@ export class MakeblockF3Transport {
             if (epoch !== this.epoch) throw cancelled();
             if (probes > 0 && probes % 3 === 0) await this.write(modeFrame(MODE_LIVE));
             probes++;
+            const probe = this.probes[(probes - 1) % this.probes.length];
             try {
-                await this.send(this.probe || '1', {timeout: this.probeInterval});
+                await this.send(probe, {timeout: this.probeInterval, quiet: true});
+                this.probeAnswered = probe;
                 return;
             } catch (error) {
                 if (!isTimeout(error)) throw error;
@@ -445,10 +494,10 @@ export class MakeblockF3Transport {
         if (!reply) {
             const head = payload.slice(0, 12).map(byte => byte.toString(16).padStart(2, '0'))
                 .join(' ');
-            this.note(`<- [${head}${payload.length > 12 ? ' …' : ''}]`);
+            this.noteReceived(`[${head}${payload.length > 12 ? ' …' : ''}]`);
             return;
         }
-        this.note(`<- #${reply.idx} ${reply.text.slice(0, 120)}`);
+        this.noteReceived(`#${reply.idx} ${reply.text.slice(0, 120)}`);
         const waiter = this.pending.get(reply.idx);
         if (waiter) waiter.resolve(reply.text);
     }
@@ -478,7 +527,8 @@ export class MakeblockF3Transport {
     }
 
     // Sends one script frame. With reply, resolves with the robot's raw answer text.
-    async send (script, {reply = true, timeout = this.timeout} = {}) {
+    // quiet: a connection probe, logged as one counted line without "no answer" lines.
+    async send (script, {reply = true, timeout = this.timeout, quiet = false} = {}) {
         const idx = this.nextIdx();
         if (!reply) {
             this.note(`-> #${idx} ${script}`);
@@ -494,9 +544,10 @@ export class MakeblockF3Transport {
                 else resolve(text);
             };
             this.pending.set(idx, {resolve: text => finish(null, text), reject: error => finish(error)});
-            timer = setTimeout(() => finish(this.note(`#${idx} ${tr('no answer', 'sin respuesta', 'sense resposta')}`) || timeoutError(tr('The robot did not answer in time.', 'El robot no respondió a tiempo.', 'El robot no ha respost a temps.'))), timeout);
+            timer = setTimeout(() => finish((quiet ? null : this.note(`#${idx} ${tr('no answer', 'sin respuesta', 'sense resposta')}`)) || timeoutError(tr('The robot did not answer in time.', 'El robot no respondió a tiempo.', 'El robot no ha respost a temps.'))), timeout);
         });
-        this.note(`-> #${idx}? ${script}`);
+        if (quiet) this.note(`${tr('probe', 'sondeo', 'sondeig')} -> ${this.probes.join(' / ')}`, 'probe');
+        else this.note(`-> #${idx}? ${script}`);
         try {
             await this.write(scriptFrame(script, idx, true));
         } catch (error) {

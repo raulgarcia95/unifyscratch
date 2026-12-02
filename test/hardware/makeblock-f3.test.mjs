@@ -190,7 +190,7 @@ test('Codey Rocky never relies on codey/rocky being imported in the live namespa
     await tick();
     assert.ok(robot.scripts.length >= 6);
     for (const script of robot.scripts) {
-        assert.match(script, /^__import__\('(codey|rocky)'\)\./, script);
+        if (script !== '1') assert.match(script, /^__import__\('(codey|rocky)'\)\./, script);
     }
     assert.ok(robot.scripts.includes("__import__('rocky').forward(50)"));
     await extension.disconnect();
@@ -225,7 +225,12 @@ class FakeBleRobot extends FakeRobot {
         const write = {
             properties: {writeWithoutResponse: true},
             writeValueWithoutResponse: async chunk => {
+                if (robot.maxWrite && chunk.length > robot.maxWrite) throw new Error('GATT operation failed');
                 robot.chunks.push(chunk.length);
+                // A Codey-like robot only reads frames that arrive in one write.
+                const whole = chunk[0] === 0xF3 && chunk[chunk.length - 1] === 0xF4 &&
+                    chunk.length === (chunk[2] | (chunk[3] << 8)) + 6;
+                if (robot.wholeOnly && !whole) return;
                 await robot.writer.write(chunk);
             }
         };
@@ -332,6 +337,50 @@ test('Codey Rocky keeps a readable log of what it sent and what the robot answer
     await extension.move({DIRECTION: 'forward', POWER: 50, SECONDS: 0.01});
     const log = extension.robotLog();
     assert.match(log, /-> #\d+\? __import__\('rocky'\)\.forward\(50\)/);
-    assert.match(log, /<- #\d+ \{'ret': 'ok'\}/);
+    assert.match(log, /RECIBIDO: .*#\d+ \{'ret': 'ok'\}/);
     await extension.disconnect();
+});
+
+const bleNavigator = robot => Object.defineProperty(globalThis, 'navigator', {configurable: true, value: {
+    bluetooth: {requestDevice: async () => robot.device}
+}});
+
+test('Codey sends each frame in one Bluetooth write, which a whole-frame-only robot understands', async () => {
+    const robot = new FakeBleRobot({answer: () => '9'});
+    robot.wholeOnly = true;
+    bleNavigator(robot);
+    const extension = new Codey();
+    extension.transport.probeInterval = 50;
+    await extension.connectBluetooth();
+    assert.equal(extension.isConnected(), true);
+    assert.equal(await extension.lightLevel(), 9);
+    await extension.move({DIRECTION: 'forward', POWER: 50, SECONDS: 0.01});
+    assert.ok(robot.scripts.includes("__import__('rocky').forward(50)"));
+    assert.ok(robot.chunks.some(size => size > 20));
+    await extension.disconnect();
+});
+
+test('whole-frame writes fall back to 20-byte pieces when the link refuses them', async () => {
+    const robot = new FakeBleRobot({answer: () => '4'});
+    robot.maxWrite = 20;
+    bleNavigator(robot);
+    const extension = new Codey();
+    extension.transport.probeInterval = 50;
+    await extension.connectBluetooth();
+    assert.equal(await extension.lightLevel(), 4);
+    assert.ok(robot.chunks.every(size => size <= 20));
+    assert.match(extension.robotLog(), /trozos de 20 bytes/);
+    await extension.disconnect();
+});
+
+test('the diagnostics count repeated probes and keep frames from the robot apart', async () => {
+    const robot = new FakeBleRobot({silent: true});
+    bleNavigator(robot);
+    const transport = new MakeblockF3Transport('Codey Rocky', {probe: ['1', 'x()'], probeInterval: 20, connectTimeout: 300});
+    transport.connectTimeout = 300;
+    await assert.rejects(transport.connect('bluetooth'));
+    const log = transport.diagnostics();
+    assert.match(log, /sondeo -> 1 \/ x\(\) \(×\d+\)/);
+    assert.match(log, /CONEXIÓN FALLIDA/);
+    assert.match(log, /^RECIBIDO: nada/);
 });
