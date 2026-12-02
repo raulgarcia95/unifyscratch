@@ -384,3 +384,21 @@ test('the diagnostics count repeated probes and keep frames from the robot apart
     assert.match(log, /CONEXIÓN FALLIDA/);
     assert.match(log, /^RECIBIDO: nada/);
 });
+
+test('Codey also sends a Neuron discovery frame and logs non-F3 answers raw', async () => {
+    const robot = new FakeRobot({silent: true});
+    const original = robot.open.bind(robot);
+    robot.open = async () => {
+        await original();
+        const write = robot.writable.getWriter();
+        robot.writable = new WritableStream({write: async data => {
+            if (data[0] === 0xF0) robot.output.enqueue(Uint8Array.from([0xF0, 0x01, 0x10, 0x62, 0x01, 0x74, 0xF7]));
+            await write.write(data);
+        }});
+    };
+    install(robot);
+    const transport = new MakeblockF3Transport('Codey Rocky', {probe: '1', probeInterval: 20, connectTimeout: 200,
+        discoveryFrames: [[0xF0, 0xFF, 0x10, 0x00, 0x0F, 0xF7]]});
+    await assert.rejects(transport.connect());
+    assert.match(transport.diagnostics(), /raw f0 01 10 62 01 74 f7/);
+});

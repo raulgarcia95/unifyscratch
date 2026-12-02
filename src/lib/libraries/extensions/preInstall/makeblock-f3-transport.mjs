@@ -310,7 +310,8 @@ export class MakeblockF3Transport {
         timeout = 3000,
         connectTimeout = 6000,
         probeInterval = 400,
-        bleWholeFrames = false
+        bleWholeFrames = false,
+        discoveryFrames = []
     } = {}) {
         this.label = label;
         // One probe script, or several tried in turn (the first answered wins).
@@ -318,6 +319,10 @@ export class MakeblockF3Transport {
         if (this.probes.length === 0) this.probes = ['1'];
         this.probeAnswered = '';
         this.bleWholeFrames = bleWholeFrames;
+        // Extra frames sent with each live-mode request while probing, and whose
+        // answers (any bytes outside F3 frames) are logged: used to learn which
+        // other protocol a robot speaks (Codey: Neuron "who is there" broadcast).
+        this.discoveryFrames = discoveryFrames.map(frame => Uint8Array.from(frame));
         this.stopCode = stop;
         this.baudRate = baudRate;
         this.timeout = timeout;
@@ -363,7 +368,16 @@ export class MakeblockF3Transport {
         const time = new Date().toISOString()
             .slice(11, 19);
         this.received.push(`${time} ${text}`);
-        if (this.received.length > 4) this.received.shift();
+        if (this.received.length > 6) this.received.shift();
+    }
+
+    // Logs incoming bytes that are not an F3 frame, such as Neuron frames (F0 … F7).
+    noteRaw (chunk) {
+        const bytes = Array.from(chunk);
+        if (bytes.length === 0 || bytes[0] === 0xF3) return;
+        const head = bytes.slice(0, 24).map(byte => byte.toString(16).padStart(2, '0'))
+            .join(' ');
+        this.noteReceived(`raw ${head}${bytes.length > 24 ? ' …' : ''}`);
     }
 
     diagnostics () {
@@ -451,7 +465,10 @@ export class MakeblockF3Transport {
         let probes = 0;
         while (Date.now() < deadline) {
             if (epoch !== this.epoch) throw cancelled();
-            if (probes > 0 && probes % 3 === 0) await this.write(modeFrame(MODE_LIVE));
+            if (probes % 3 === 0) {
+                if (probes > 0) await this.write(modeFrame(MODE_LIVE));
+                for (const frame of this.discoveryFrames) await this.write(frame);
+            }
             probes++;
             const probe = this.probes[(probes - 1) % this.probes.length];
             try {
@@ -471,6 +488,7 @@ export class MakeblockF3Transport {
             while (this.reader === reader) {
                 const {value, done} = await reader.read();
                 if (done) break;
+                if (this.discoveryFrames.length) this.noteRaw(value);
                 for (const payload of this.parser.push(value)) this.handlePayload(payload);
             }
             if (!this.closing) {

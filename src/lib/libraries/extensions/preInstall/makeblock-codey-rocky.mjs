@@ -43,7 +43,11 @@ const blockClass = class MakeblockCodeyRocky {
             stop: ROCKY_STOP,
             // Over Bluetooth Codey answers the short live-mode frame but not
             // longer script frames sent in 20-byte pieces, so try whole frames.
-            bleWholeFrames: true
+            bleWholeFrames: true,
+            // Codey ignores F3 script frames (it only echoes the live-mode frame),
+            // so also ask, in the Neuron protocol its modules use, which blocks are
+            // there; the answers appear in the diagnostics block as "raw f0 … f7".
+            discoveryFrames: [[0xF0, 0xFF, 0x10, 0x00, 0x0F, 0xF7]]
         });
         this.motion = 0;
         bindSafetyEvents(runtime, this.transport);
