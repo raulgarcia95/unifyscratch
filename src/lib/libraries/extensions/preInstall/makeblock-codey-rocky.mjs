@@ -37,8 +37,13 @@ const blockClass = class MakeblockCodeyRocky {
     constructor (runtime) {
         this.runtime = runtime;
         this.transport = new MakeblockSerialTransport('Codey Rocky', {
-            probe: codey('light_sensor.get_value()'),
-            stop: ROCKY_STOP
+            // '1' fits in one Bluetooth packet and needs no module, so it tells
+            // apart "the robot runs no scripts" from "the codey call fails".
+            probe: ['1', codey('light_sensor.get_value()')],
+            stop: ROCKY_STOP,
+            // Over Bluetooth Codey answers the short live-mode frame but not
+            // longer script frames sent in 20-byte pieces, so try whole frames.
+            bleWholeFrames: true
         });
         this.motion = 0;
         bindSafetyEvents(runtime, this.transport);
