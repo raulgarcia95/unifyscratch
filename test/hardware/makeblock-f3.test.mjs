@@ -8,6 +8,7 @@ import {
     decodeScriptReply,
     encodeFrame,
     modeFrame,
+    openSerialPort,
     parseReturnValue,
     pyArgs,
     scriptFrame
@@ -297,4 +298,31 @@ test('mBot2 and Codey Rocky offer help, Bluetooth and USB buttons', async () => 
     await extension.connectBluetooth();
     assert.equal(extension.isConnected(), true);
     await extension.disconnect();
+});
+
+test('a busy USB port is retried once and then explained in Spanish', async () => {
+    const calls = [];
+    const flaky = {open: async () => {
+        calls.push('open');
+        if (calls.length === 1) throw Object.assign(new Error('Failed to open serial port.'), {name: 'NetworkError'});
+    }, close: async () => calls.push('close')};
+    await openSerialPort(flaky, 115200, 1);
+    assert.deepEqual(calls, ['open', 'open']);
+
+    const stale = [];
+    const alreadyOpen = {open: async () => {
+        stale.push('open');
+        if (stale.length === 1) throw Object.assign(new Error('The port is already open.'), {name: 'InvalidStateError'});
+    }, close: async () => stale.push('close')};
+    await openSerialPort(alreadyOpen, 115200, 1);
+    assert.deepEqual(stale, ['open', 'close', 'open']);
+
+    const robot = new FakeRobot();
+    robot.open = async () => {
+        throw Object.assign(new Error('Failed to open serial port.'), {name: 'NetworkError'});
+    };
+    install(robot);
+    const extension = new Codey();
+    await assert.rejects(extension.connect(), /Codey Rocky: No se ha podido abrir el puerto USB.*mBlock.*CH340/);
+    assert.equal(extension.isConnected(), false);
 });
