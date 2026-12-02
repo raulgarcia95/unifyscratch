@@ -246,6 +246,46 @@ const requestPort = async kind => {
     return navigator.serial.requestPort();
 };
 
+const usbBusyMessage = () => tr(
+    'The USB port could not be opened. Usually another program is using it: close mBlock, mLink, ' +
+        'the Arduino IDE and other tabs of this editor. Also check that you chose the robot\'s port ' +
+        '(USB-SERIAL CH340 or CP210x), not a Bluetooth COM port, that the cable carries data and that ' +
+        'the USB driver is installed. Unplug and plug the robot back in and try again.',
+    'No se ha podido abrir el puerto USB. Normalmente es porque otro programa lo está usando: cierra mBlock, ' +
+        'mLink, el Arduino IDE y otras pestañas de este editor. Comprueba también que has elegido el puerto ' +
+        'del robot (USB-SERIAL CH340 o CP210x) y no un puerto COM de Bluetooth, que el cable transmite datos ' +
+        'y que el driver USB está instalado. Desconecta y vuelve a conectar el robot y prueba de nuevo.',
+    'No s’ha pogut obrir el port USB. Normalment és perquè un altre programa l’està fent servir: tanca mBlock, ' +
+        'mLink, l’Arduino IDE i altres pestanyes d’aquest editor. Comprova també que has triat el port ' +
+        'del robot (USB-SERIAL CH340 o CP210x) i no un port COM de Bluetooth, que el cable transmet dades ' +
+        'i que el driver USB està instal·lat. Desconnecta i torna a connectar el robot i prova-ho de nou.');
+
+// Opens a Web Serial port. A port left open by an earlier attempt in this tab is
+// closed and opened again; a port that the system refuses (busy, just plugged
+// in) gets one more try before a clear explanation replaces Chrome's message
+// "Failed to open serial port".
+export const openSerialPort = async (port, baudRate, retryDelay = 600) => {
+    const open = () => port.open({baudRate});
+    try {
+        await open();
+        return;
+    } catch (error) {
+        if (error && error.name === 'InvalidStateError') {
+            // Already open (an earlier attempt did not finish): reopen it cleanly.
+            await port.close().catch(() => {});
+        } else {
+            await new Promise(resolve => setTimeout(resolve, retryDelay));
+        }
+    }
+    try {
+        await open();
+    } catch (error) {
+        const busy = new Error(usbBusyMessage());
+        busy.cause = error;
+        throw busy;
+    }
+};
+
 export class MakeblockF3Transport {
     constructor (label, {
         probe = '',
@@ -296,7 +336,7 @@ export class MakeblockF3Transport {
             const selected = await requestPort(this.kind);
             if (epoch !== this.epoch) throw cancelled();
             this.port = selected;
-            await selected.open({baudRate: this.baudRate});
+            await (bluetooth ? selected.open() : openSerialPort(selected, this.baudRate));
             if (!selected.readable || !selected.writable) {
                 throw new Error(bluetooth ? tr('Bluetooth connection not available.', 'Conexión Bluetooth no disponible.', 'Connexió Bluetooth no disponible.') : tr('USB port not available.', 'Puerto USB no disponible.', 'Port USB no disponible.'));
             }
