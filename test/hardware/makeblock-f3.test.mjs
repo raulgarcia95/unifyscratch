@@ -8,6 +8,9 @@ import {
     decodeScriptReply,
     encodeFrame,
     modeFrame,
+    NeuronParser,
+    neuronFrame,
+    neuronByte,
     openSerialPort,
     parseReturnValue,
     pyArgs,
@@ -401,4 +404,52 @@ test('Codey also sends a Neuron discovery frame and logs non-F3 answers raw', as
         discoveryFrames: [[0xF0, 0xFF, 0x10, 0x00, 0x0F, 0xF7]]});
     await assert.rejects(transport.connect());
     assert.match(transport.diagnostics(), /raw f0 01 10 62 01 74 f7/);
+});
+
+test('Neuron frames use 7-bit checksums and packing, and the parser reads the real Codey answers', () => {
+    assert.deepEqual(Array.from(neuronFrame(0xFF, 0x10, 0x00)), [0xF0, 0xFF, 0x10, 0x00, 0x0F, 0xF7]);
+    assert.deepEqual(neuronByte(40), [40, 0]);
+    assert.deepEqual(neuronByte(-40), [0x58, 1]);
+    const parser = new NeuronParser();
+    // Bytes captured from a real Codey Rocky (12:26:25 on 2026-12-04), split across chunks.
+    assert.deepEqual(parser.push([0xF0, 0x01, 0x10, 0x67]), []);
+    assert.deepEqual(parser.push([0x01, 0x79, 0xF7, 0xF0, 0x02, 0x10, 0x63, 0x10, 0x05, 0xF7, 0xF0, 0x03, 0x10, 0x00, 0x00, 0xF7]),
+        [[0x01, 0x10, 0x67, 0x01], [0x02, 0x10, 0x63, 0x10]]);
+});
+
+test('Codey connects through Neuron when only the Neuron broadcast is answered, and tries Rocky variants', async () => {
+    const robot = new FakeBleRobot({silent: true});
+    const sent = [];
+    const original = robot.open.bind(robot);
+    robot.open = async () => {
+        await original();
+        const inner = robot.writable.getWriter();
+        robot.writable = new WritableStream({write: async data => {
+            if (data[0] === 0xF0) {
+                sent.push(Array.from(data));
+                if (data[1] === 0xFF) {
+                    robot.output.enqueue(Uint8Array.from([0xF0, 0x01, 0x10, 0x67, 0x01, 0x79, 0xF7]));
+                    robot.output.enqueue(Uint8Array.from([0xF0, 0x02, 0x10, 0x63, 0x10, 0x05, 0xF7]));
+                }
+            }
+            await inner.write(data);
+        }});
+    };
+    bleNavigator(robot);
+    const extension = new Codey();
+    extension.transport.probeInterval = 30;
+    await extension.connectBluetooth();
+    assert.equal(extension.isConnected(), true);
+    assert.equal(extension.transport.protocol, 'neuron');
+    assert.match(extension.robotLog(), /NEURON: 01=67\/01, 02=63\/10/);
+    extension.transport.wait = async () => {};
+    sent.length = 0;
+    await extension.tryRockyVariant({N: 1});
+    assert.deepEqual(sent, [
+        Array.from(neuronFrame(1, 0x67, 0x01, [0x01, 40, 0, 40, 0])),
+        Array.from(neuronFrame(1, 0x67, 0x01, [0x01, 0, 0, 0, 0]))
+    ]);
+    assert.equal(extension.rockyVariants().length, 8);
+    await assert.rejects(extension.tryRockyVariant({N: 9}), /de 1 a 8/);
+    await extension.disconnect();
 });

@@ -33,6 +33,8 @@ const MOVES = {
     right: 'turn_right'
 };
 const BUTTONS = {a: 'button_a', b: 'button_b', c: 'button_c'};
+// Modules a real Codey Rocky reported over Neuron (used if none answered this time).
+const DEFAULT_NEURON_DEVICES = [{id: 1, type: 0x67, subtype: 0x01}, {id: 2, type: 0x63, subtype: 0x10}];
 
 const blockClass = class MakeblockCodeyRocky {
     constructor (runtime) {
@@ -48,7 +50,10 @@ const blockClass = class MakeblockCodeyRocky {
             // Codey ignores F3 script frames (it only echoes the live-mode frame),
             // so also ask, in the Neuron protocol its modules use, which blocks are
             // there; the answers appear in the diagnostics block as "raw f0 … f7".
-            discoveryFrames: [[0xF0, 0xFF, 0x10, 0x00, 0x0F, 0xF7]]
+            discoveryFrames: [[0xF0, 0xFF, 0x10, 0x00, 0x0F, 0xF7]],
+            // A real Codey answered with two Neuron modules (01 = 67/01, 02 = 63/10)
+            // and no F3 scripts, so the Neuron answer is enough to connect.
+            acceptNeuron: true
         });
         this.motion = 0;
         bindSafetyEvents(runtime, this.transport);
@@ -80,6 +85,10 @@ const blockClass = class MakeblockCodeyRocky {
                 {opcode: 'connectionError',
                     blockType: 'reporter',
                     text: msg('connectionError', 'last connection error')},
+                {opcode: 'tryRockyVariant',
+                    blockType: 'command',
+                    text: msg('codey.tryVariant', 'test Rocky motion, variant [N] (experiment)'),
+                    arguments: {N: {type: 'number', defaultValue: 1}}},
                 {opcode: 'robotLog',
                     blockType: 'reporter',
                     text: msg('robotLog', 'robot messages (diagnostics)')},
@@ -209,6 +218,38 @@ const blockClass = class MakeblockCodeyRocky {
 
     connectionError () {
         return this.transport.lastError;
+    }
+
+    // Rocky's Neuron motor command is not documented. Each variant sends one
+    // candidate "both wheels at 40" command to one module for a second, then
+    // the same command at 0; the user reports which variant moved the robot.
+    rockyVariants () {
+        const t = this.transport;
+        const devices = t.neuronDevices.length ? t.neuronDevices : DEFAULT_NEURON_DEVICES;
+        const variants = [];
+        for (const device of devices) {
+            for (const command of [0x01, 0x02, 0x03]) {
+                variants.push({device, command, encode: value => [...t.neuronByte(value), ...t.neuronByte(value)], label: 'byte'});
+            }
+        }
+        for (const device of devices) {
+            variants.push({device, command: 0x01, encode: value => [...t.neuronShort(value), ...t.neuronShort(value)], label: 'short'});
+        }
+        return variants;
+    }
+
+    async tryRockyVariant (args) {
+        const variants = this.rockyVariants();
+        const n = Math.round(Number(args.N));
+        const variant = variants[n - 1];
+        if (!variant) {
+            throw new Error(tr(`Variants go from 1 to ${variants.length}.`, `Las variantes van de 1 a ${variants.length}.`, `Les variants van d’1 a ${variants.length}.`));
+        }
+        const {device, command, encode, label} = variant;
+        this.transport.note(`${tr('variant', 'variante', 'variant')} ${n}: ${device.id}/${device.type.toString(16)}/${device.subtype.toString(16)} cmd ${command} ${label}`);
+        await this.transport.sendNeuron(device.id, device.type, device.subtype, [command, ...encode(40)]);
+        await this.transport.wait(1000).catch(() => {});
+        await this.transport.sendNeuron(device.id, device.type, device.subtype, [command, ...encode(0)]);
     }
 
     robotLog () {

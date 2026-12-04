@@ -119,6 +119,55 @@ export const parseReturnValue = text => {
     }
 };
 
+// ---------- Neuron protocol (Codey Rocky's live mode) ----------
+// Frame: F0, device id, type, subtype, body..., sum(id..body) & 0x7F, F7.
+// Every byte between F0 and F7 is 7-bit; numbers are packed in 7-bit groups.
+// Learned from the robot's own answers and Makeblock's MIT-licensed
+// neuron-engine; no source code copied.
+const NEURON_HEAD = 0xF0;
+const NEURON_TAIL = 0xF7;
+export const NEURON_DISCOVER = [0xF0, 0xFF, 0x10, 0x00, 0x0F, 0xF7];
+const sum7 = bytes => bytes.reduce((total, byte) => total + byte, 0) & 0x7F;
+
+export const neuronFrame = (id, type, subtype, body = []) => {
+    const inner = [id, type, subtype, ...body].map(byte => byte & 0xFF);
+    return Uint8Array.from([NEURON_HEAD, ...inner, sum7(inner), NEURON_TAIL]);
+};
+
+// Signed 8-bit value as two 7-bit bytes, 16-bit value as three.
+export const neuronByte = value => {
+    const byte = Math.round(value) & 0xFF;
+    return [byte & 0x7F, (byte >> 7) & 0x01];
+};
+export const neuronShort = value => {
+    const word = Math.round(value) & 0xFFFF;
+    return [word & 0x7F, (word >> 7) & 0x7F, (word >> 14) & 0x03];
+};
+
+// Picks Neuron frames (without F0, checksum and F7) out of a byte stream.
+export class NeuronParser {
+    constructor () {
+        this.buffer = null;
+    }
+
+    push (chunk) {
+        const frames = [];
+        for (const byte of chunk) {
+            if (byte === NEURON_HEAD) {
+                this.buffer = [];
+            } else if (byte === NEURON_TAIL && this.buffer) {
+                const inner = this.buffer.slice(0, -1);
+                if (inner.length >= 2 && this.buffer[this.buffer.length - 1] === sum7(inner)) frames.push(inner);
+                this.buffer = null;
+            } else if (this.buffer) {
+                if (byte > 0x7F || this.buffer.length > 256) this.buffer = null;
+                else this.buffer.push(byte);
+            }
+        }
+        return frames;
+    }
+}
+
 export const pyArgs = (...values) => values.map(value => {
     if (typeof value === 'number') {
         if (!Number.isFinite(value)) throw new Error(tr('The value must be a finite number.', 'El valor debe ser un número finito.', 'El valor ha de ser un nombre finit.'));
@@ -311,7 +360,8 @@ export class MakeblockF3Transport {
         connectTimeout = 6000,
         probeInterval = 400,
         bleWholeFrames = false,
-        discoveryFrames = []
+        discoveryFrames = [],
+        acceptNeuron = false
     } = {}) {
         this.label = label;
         // One probe script, or several tried in turn (the first answered wins).
@@ -323,6 +373,11 @@ export class MakeblockF3Transport {
         // answers (any bytes outside F3 frames) are logged: used to learn which
         // other protocol a robot speaks (Codey: Neuron "who is there" broadcast).
         this.discoveryFrames = discoveryFrames.map(frame => Uint8Array.from(frame));
+        // A robot that answers the Neuron broadcast counts as connected ('neuron' protocol).
+        this.acceptNeuron = acceptNeuron;
+        this.neuronParser = new NeuronParser();
+        this.neuronDevices = [];
+        this.protocol = 'f3';
         this.stopCode = stop;
         this.baudRate = baudRate;
         this.timeout = timeout;
@@ -380,10 +435,44 @@ export class MakeblockF3Transport {
         this.noteReceived(`raw ${head}${bytes.length > 24 ? ' …' : ''}`);
     }
 
+    // Answer to the Neuron broadcast: id, 0x10, type, subtype (one per module).
+    handleNeuron (frame) {
+        if (frame[1] !== 0x10 || frame.length < 4) return;
+        const [id, , type, subtype] = frame;
+        if (!this.neuronDevices.some(device => device.id === id)) this.neuronDevices.push({id, type, subtype});
+    }
+
+    neuronSummary () {
+        const hex = byte => byte.toString(16).padStart(2, '0');
+        return this.neuronDevices.map(device => `${hex(device.id)}=${hex(device.type)}/${hex(device.subtype)}`).join(', ');
+    }
+
+    // 7-bit number packing, here so extensions need only the transport.
+    neuronByte (value) {
+        return neuronByte(value);
+    }
+
+    neuronShort (value) {
+        return neuronShort(value);
+    }
+
+    // Writes one Neuron frame right away (live motor commands must not wait behind slow blocks).
+    sendNeuron (id, type, subtype, body = []) {
+        const bytes = neuronFrame(id, type, subtype, body);
+        if (!this.isConnected()) {
+            return Promise.reject(new Error(tr('Connect the device with its connect button before running blocks.', 'Conecta explícitamente el dispositivo antes de ejecutar bloques.', 'Connecta explícitament el dispositiu abans d’executar blocs.')));
+        }
+        const hex = Array.from(bytes).map(byte => byte.toString(16).padStart(2, '0'))
+            .join(' ');
+        this.note(`-> neuron ${hex}`);
+        return this.write(bytes);
+    }
+
     diagnostics () {
         const sent = this.history.map(line => `${line.time} ${line.text}${line.count > 1 ? ` (×${line.count})` : ''}`);
         const got = this.received.length ? this.received.join('  |  ') : tr('nothing', 'nada', 'res');
-        return `${tr('RECEIVED', 'RECIBIDO', 'REBUT')}: ${got}  ||  ${sent.join('  |  ')}`;
+        const neuron = this.neuronDevices.length ? `NEURON: ${this.neuronSummary()}  ||  ` : '';
+        return `${neuron}${tr('RECEIVED', 'RECIBIDO', 'REBUT')}: ${got}  ||  ${sent.join('  |  ')}`;
     }
 
     isConnected () {
@@ -419,13 +508,16 @@ export class MakeblockF3Transport {
             this.history = [];
             this.received = [];
             this.probeAnswered = '';
+            this.neuronParser = new NeuronParser();
+            this.neuronDevices = [];
+            this.protocol = 'f3';
             this.note(bluetooth ? `BLE ${selected.description || ''}${this.bleWholeFrames ? ' whole' : ''}`.trim() : 'USB');
             this.reader = selected.readable.getReader();
             this.readTask = this.readLoop(this.reader);
             // Ask for live mode, then ping until the firmware answers a script frame.
             await this.write(modeFrame(MODE_LIVE));
             await this.waitForFirmware(epoch);
-            if (this.stopCode) await this.send(this.stopCode, {reply: false});
+            if (this.stopCode && this.protocol === 'f3') await this.send(this.stopCode, {reply: false});
             this.ready = true;
             this.lastError = '';
         } catch (error) {
@@ -463,8 +555,15 @@ export class MakeblockF3Transport {
         const deadline = Date.now() + total;
         let lastError = timeoutError(tr('The robot did not answer in time.', 'El robot no respondió a tiempo.', 'El robot no ha respost a temps.'));
         let probes = 0;
+        const neuronReady = () => {
+            if (!this.acceptNeuron || this.neuronDevices.length === 0) return false;
+            this.protocol = 'neuron';
+            this.note(`Neuron: ${this.neuronSummary()}`);
+            return true;
+        };
         while (Date.now() < deadline) {
             if (epoch !== this.epoch) throw cancelled();
+            if (neuronReady()) return;
             if (probes % 3 === 0) {
                 if (probes > 0) await this.write(modeFrame(MODE_LIVE));
                 for (const frame of this.discoveryFrames) await this.write(frame);
@@ -480,6 +579,7 @@ export class MakeblockF3Transport {
                 lastError = error;
             }
         }
+        if (neuronReady()) return;
         throw lastError;
     }
 
@@ -488,7 +588,10 @@ export class MakeblockF3Transport {
             while (this.reader === reader) {
                 const {value, done} = await reader.read();
                 if (done) break;
-                if (this.discoveryFrames.length) this.noteRaw(value);
+                if (this.discoveryFrames.length) {
+                    this.noteRaw(value);
+                    for (const frame of this.neuronParser.push(value)) this.handleNeuron(frame);
+                }
                 for (const payload of this.parser.push(value)) this.handlePayload(payload);
             }
             if (!this.closing) {
