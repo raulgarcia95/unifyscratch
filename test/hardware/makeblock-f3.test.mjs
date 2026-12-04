@@ -39,6 +39,8 @@ class FakeRobot {
             for (const payload of this.parser.push(data)) {
                 if (payload[0] === 0x0D) {
                     this.modes.push(payload[2]);
+                    // A robot that fell out of live mode wakes up with a new mode switch.
+                    if (this.wakeOnMode) this.silent = false;
                     // Codey restarts on live mode 3 and then says it is ready.
                     if (payload[2] === 3 && !this.silent) this.output.enqueue(encodeFrame([0x08, 0x00]));
                 }
@@ -235,6 +237,7 @@ class FakeBleRobot extends FakeRobot {
             properties: {writeWithoutResponse: true},
             writeValueWithoutResponse: async chunk => {
                 if (robot.maxWrite && chunk.length > robot.maxWrite) throw new Error('GATT operation failed');
+                if (robot.failNext && robot.failNext()) throw new Error('GATT operation already in progress');
                 robot.chunks.push(chunk.length);
                 // A Codey-like robot only reads frames that arrive in one write.
                 const whole = chunk[0] === 0xF3 && chunk[chunk.length - 1] === 0xF4 &&
@@ -421,4 +424,78 @@ test('Neuron frames use 7-bit checksums and packing, and the parser reads the re
     assert.deepEqual(parser.push([0xF0, 0x01, 0x10, 0x67]), []);
     assert.deepEqual(parser.push([0x01, 0x79, 0xF7, 0xF0, 0x02, 0x10, 0x63, 0x10, 0x05, 0xF7, 0xF0, 0x03, 0x10, 0x00, 0x00, 0xF7]),
         [[0x01, 0x10, 0x67, 0x01], [0x02, 0x10, 0x63, 0x10]]);
+});
+
+test('a refused Bluetooth write is retried and never leaves the link deaf', async () => {
+    const robot = new FakeBleRobot({answer: () => '7'});
+    bleNavigator(robot);
+    const extension = new Codey();
+    extension.transport.probeInterval = 50;
+    extension.transport.writeGap = 0;
+    extension.transport.readyDelay = 0;
+    await extension.connectBluetooth();
+    // The radio is busy once: the write is retried and the block works.
+    let refusals = 1;
+    robot.failNext = () => refusals-- > 0;
+    assert.equal(await extension.lightLevel(), 7);
+    // Busy twice in a row: only that block fails, the next ones still work.
+    refusals = 2;
+    await assert.rejects(extension.lightLevel(), /GATT/);
+    assert.equal(await extension.lightLevel(), 7);
+    assert.equal(extension.isConnected(), true);
+    await extension.disconnect();
+});
+
+test('a robot that stops answering gets live mode again, and is reported lost if it stays silent', async () => {
+    const {robot, extension} = await connected(Codey, () => '3');
+    const transport = extension.transport;
+    const changes = [];
+    transport.onConnectionChange(state => changes.push(state));
+    transport.keepAlive = 40;
+    transport.healthTimeout = 40;
+    transport.timeout = 60;
+    transport.connectTimeout = 100;
+    transport.startMonitor();
+    // Quiet for a moment: keepalive probes go out and are answered.
+    await new Promise(resolve => setTimeout(resolve, 400));
+    assert.ok(robot.scripts.length > 0);
+    assert.equal(extension.isConnected(), true);
+    // The robot leaves live mode and answers nothing until it gets mode 3 again.
+    robot.silent = true;
+    robot.wakeOnMode = true;
+    const modes = robot.modes.length;
+    await assert.rejects(extension.lightLevel(), /no respondió/);
+    for (let i = 0; i < 100 && robot.modes.length === modes; i++) await new Promise(resolve => setTimeout(resolve, 20));
+    assert.deepEqual(robot.modes.slice(modes), [3]);
+    robot.wakeOnMode = false;
+    for (let i = 0; i < 50 && transport.recovering; i++) await new Promise(resolve => setTimeout(resolve, 20));
+    assert.equal(extension.isConnected(), true);
+    assert.equal(await extension.lightLevel(), 3);
+    assert.match(extension.robotLog(), /vuelve a responder/);
+    // Now silent for good: the link is closed so the connect button works again.
+    robot.silent = true;
+    for (let i = 0; i < 100 && extension.isConnected(); i++) await new Promise(resolve => setTimeout(resolve, 20));
+    assert.equal(extension.isConnected(), false);
+    assert.deepEqual(changes, [false]);
+    assert.match(extension.connectionError(), /ha dejado de responder.*no hace falta apagarlo/);
+    assert.ok(robot.closes >= 1);
+});
+
+test('a Bluetooth drop shows as disconnected at once', async () => {
+    const robot = new FakeBleRobot({answer: () => '1'});
+    bleNavigator(robot);
+    const extension = new Codey();
+    extension.transport.probeInterval = 50;
+    extension.transport.writeGap = 0;
+    extension.transport.readyDelay = 0;
+    const changes = [];
+    extension.transport.onConnectionChange(state => changes.push(state));
+    await extension.connectBluetooth();
+    assert.deepEqual(changes, [true]);
+    robot.connected = false;
+    assert.equal(extension.isConnected(), false);
+    extension.transport.checkHealth();
+    for (let i = 0; i < 20 && changes.length < 2; i++) await tick();
+    assert.deepEqual(changes, [true, false]);
+    assert.match(extension.connectionError(), /desconectado del Bluetooth/);
 });

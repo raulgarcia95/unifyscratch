@@ -260,6 +260,10 @@ export const bindSafetyEvents = (runtime, transport) => {
             transport.lastError = error.message;
         });
     };
+    if (runtime && transport.onConnectionChange) {
+        // Lets the editor refresh connection indicators when the link comes up or drops.
+        transport.onConnectionChange(up => runtime.emit(up ? 'PERIPHERAL_CONNECTED' : 'PERIPHERAL_DISCONNECTED'));
+    }
     if (runtime) {
         runtime.on('PROJECT_STOP_ALL', stop);
         runtime.on('RUNTIME_DISPOSED', dispose);

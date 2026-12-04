@@ -30,7 +30,7 @@ export const TYPE_SCRIPT = 0x28;
 export const MODE_LIVE = 0x01;
 export const MODE_UPLOAD = 0x00;
 
-const cancelled = () => new Error(tr('Operation cancelled because the device was stopped.', 'Operación cancelada por la parada del dispositivo.', 'Operació cancel·lada per l’aturada del dispositiu.'));
+const cancelled = () => Object.assign(new Error(tr('Operation cancelled because the device was stopped.', 'Operación cancelada por la parada del dispositivo.', 'Operació cancel·lada per l’aturada del dispositiu.')), {cancelled: true});
 
 const sum = bytes => bytes.reduce((total, byte) => (total + byte) & 0xFF, 0);
 
@@ -185,6 +185,8 @@ export const BLE_SERVICES = [0xFFE1, 0xFFE0];
 export const BLE_NAME_PREFIXES = ['Makeblock', 'CyberPi', 'Codey', 'mBot'];
 const BLE_CHUNK = 20;
 const BLE_MAX_WRITE = 512;
+const BLE_RETRY_DELAY = 60;
+const BLE_BUSY = /in progress|busy/i;
 
 const pickCharacteristics = async service => {
     const all = await service.getCharacteristics();
@@ -253,26 +255,47 @@ export class BluetoothSerialPort {
         const write = tx.properties.writeWithoutResponse && tx.writeValueWithoutResponse ?
             chunk => tx.writeValueWithoutResponse(chunk) :
             chunk => (tx.writeValueWithResponse ? tx.writeValueWithResponse(chunk) : tx.writeValue(chunk));
-        this.writable = new WritableStream({
-            write: async data => {
-                const bytes = Uint8Array.from(data);
-                // Some firmwares (Codey) seem to read each Bluetooth write as one
-                // frame, so with wholeFrames the frame goes in a single write when
-                // the link accepts it, and in 20-byte pieces otherwise.
-                if (this.wholeFrames && bytes.length > BLE_CHUNK && bytes.length <= BLE_MAX_WRITE) {
-                    try {
-                        await write(bytes);
-                        return;
-                    } catch (error) {
-                        this.wholeFrames = false;
-                        if (this.onFallback) this.onFallback(error);
-                    }
-                }
-                for (let start = 0; start < bytes.length; start += BLE_CHUNK) {
-                    await write(bytes.slice(start, start + BLE_CHUNK));
-                }
+        // A busy radio ("GATT operation already in progress") refuses a write now
+        // and then; one more try a moment later almost always goes through.
+        this.writeChunk = async chunk => {
+            try {
+                await write(chunk);
+            } catch (error) {
+                if (!device.gatt || !device.gatt.connected) throw error;
+                await new Promise(resolve => setTimeout(resolve, BLE_RETRY_DELAY));
+                await write(chunk);
             }
-        });
+        };
+        // The transport calls send() directly: a failed write then fails only that
+        // block, while a write error inside a WritableStream would break the stream
+        // for good and leave the robot deaf until it was switched off.
+        this.writable = new WritableStream({write: data => this.send(data)});
+    }
+
+    async send (data) {
+        const bytes = Uint8Array.from(data);
+        // Some firmwares (Codey) read each Bluetooth write as one frame, so with
+        // wholeFrames the frame goes in a single write when the link accepts it,
+        // and in 20-byte pieces otherwise.
+        if (this.wholeFrames && bytes.length > BLE_CHUNK && bytes.length <= BLE_MAX_WRITE) {
+            try {
+                await this.writeChunk(bytes);
+                return;
+            } catch (error) {
+                // Only a size refusal moves to pieces for good. A busy radio must
+                // not: Codey ignores frames that arrive split, so it would go deaf.
+                if (!this.isLinked() || BLE_BUSY.test(String(error && error.message))) throw error;
+                this.wholeFrames = false;
+                if (this.onFallback) this.onFallback(error);
+            }
+        }
+        for (let start = 0; start < bytes.length; start += BLE_CHUNK) {
+            await this.writeChunk(bytes.slice(start, start + BLE_CHUNK));
+        }
+    }
+
+    isLinked () {
+        return Boolean(this.device && this.device.gatt && this.device.gatt.connected);
     }
 
     async close () {
@@ -364,7 +387,10 @@ export class MakeblockF3Transport {
         acceptNeuron = false,
         liveMode = MODE_LIVE,
         restartOnLive = false,
-        writeGap = 0
+        writeGap = 0,
+        keepAlive = 3000,
+        healthTimeout = 1500,
+        failureLimit = 2
     } = {}) {
         this.label = label;
         // One probe script, or several tried in turn (the first answered wins).
@@ -406,6 +432,18 @@ export class MakeblockF3Transport {
         this.sleepers = new Set();
         this.parser = new FrameParser();
         this.lastError = '';
+        this.keepAlive = keepAlive;
+        this.healthTimeout = healthTimeout;
+        this.failureLimit = failureLimit;
+        this.failures = 0;
+        this.lastSeen = 0;
+        this.lastSent = 0;
+        this.monitor = null;
+        this.checking = null;
+        this.recovering = null;
+        // Changes on every connect and close, so late work from an old link is ignored.
+        this.session = 0;
+        this.connectionListeners = [];
         // Last exchanges with the robot, readable from a diagnostics block.
         this.history = [];
         this.received = [];
@@ -487,8 +525,127 @@ export class MakeblockF3Transport {
         return `${neuron}${tr('RECEIVED', 'RECIBIDO', 'REBUT')}: ${got}  ||  ${sent.join('  |  ')}`;
     }
 
+    // True only while the link is up and the robot keeps answering (see checkHealth).
     isConnected () {
-        return Boolean(this.ready && this.port && this.port.writable);
+        const port = this.port;
+        return Boolean(this.ready && port && port.writable && (!port.isLinked || port.isLinked()));
+    }
+
+    // Calls fn(true|false) whenever the connection comes up or goes down,
+    // including a Bluetooth drop or a robot that stopped answering.
+    onConnectionChange (fn) {
+        this.connectionListeners.push(fn);
+        return () => {
+            this.connectionListeners = this.connectionListeners.filter(other => other !== fn);
+        };
+    }
+
+    setReady (ready) {
+        if (this.ready === ready) return;
+        this.ready = ready;
+        if (ready) this.startMonitor();
+        else this.stopMonitor();
+        for (const fn of this.connectionListeners) {
+            try {
+                fn(ready);
+            } catch (error) {
+                // a listener must not break the connection
+            }
+        }
+    }
+
+    // Keeps the link in use and checks that the robot still answers: after a
+    // few quiet seconds a small probe goes out. Two missed answers in a row
+    // (probes or blocks) re-enter live mode; if the robot is still silent the
+    // link is closed, so the connect button works again without switching the
+    // robot off.
+    startMonitor () {
+        this.stopMonitor();
+        this.failures = 0;
+        this.lastSeen = Date.now();
+        if (!this.keepAlive) return;
+        this.monitor = setInterval(() => this.checkHealth(), Math.max(250, Math.floor(this.keepAlive / 2)));
+        if (this.monitor && this.monitor.unref) this.monitor.unref();
+    }
+
+    stopMonitor () {
+        if (this.monitor) clearInterval(this.monitor);
+        this.monitor = null;
+    }
+
+    checkHealth () {
+        if (!this.ready || this.checking || this.recovering || this.connecting || this.closing) return;
+        if (!this.isConnected()) {
+            this.lose(this.kind === 'bluetooth' ?
+                tr('The robot has disconnected from Bluetooth.', 'El robot se ha desconectado del Bluetooth.', 'El robot s’ha desconnectat del Bluetooth.') :
+                tr('The USB device has been disconnected.', 'El dispositivo USB se ha desconectado.', 'El dispositiu USB s’ha desconnectat.'));
+            return;
+        }
+        if (Date.now() - Math.max(this.lastSeen, this.lastSent) < this.keepAlive) return;
+        const session = this.session;
+        this.checking = this.queue.then(async () => {
+            if (session !== this.session || !this.ready) return;
+            try {
+                await this.send(this.probeAnswered || this.probe, {timeout: this.healthTimeout, quiet: true, key: 'keepalive'});
+                this.failures = 0;
+            } catch (error) {
+                if (isTimeout(error)) this.missedAnswer();
+            }
+        }).finally(() => {
+            this.checking = null;
+        });
+        this.queue = this.checking.catch(() => {});
+    }
+
+    // Counts a missed answer; enough of them in a row start a recovery.
+    missedAnswer () {
+        this.failures = (this.failures || 0) + 1;
+        if (this.failures >= this.failureLimit && !this.recovering) this.recover();
+    }
+
+    recover () {
+        const session = this.session;
+        this.note(tr('robot not answering: live mode is switched on again', 'el robot no responde: se reactiva el modo en vivo', 'el robot no respon: es reactiva el mode en viu'));
+        this.recovering = this.queue.then(async () => {
+            if (session !== this.session || !this.ready) return;
+            try {
+                this.readySeen = false;
+                await this.write(modeFrame(this.liveMode));
+                if (this.restartOnLive) {
+                    const ready = await this.readyFrame(this.connectTimeout);
+                    if (ready) await new Promise(resolve => setTimeout(resolve, this.readyDelay));
+                }
+                let answered = false;
+                for (let attempt = 0; attempt < 3 && !answered && session === this.session; attempt++) {
+                    try {
+                        await this.send(this.probeAnswered || this.probe, {timeout: this.healthTimeout, quiet: true, key: 'recover'});
+                        answered = true;
+                    } catch (error) {
+                        if (!isTimeout(error)) throw error;
+                    }
+                }
+                if (session !== this.session) return;
+                if (!answered) throw new Error('silent');
+                this.failures = 0;
+                this.note(tr('robot answering again', 'el robot vuelve a responder', 'el robot torna a respondre'));
+            } catch (error) {
+                // A stop pressed meanwhile is not a lost robot: the next check decides.
+                if (session === this.session && !error.cancelled) {
+                    this.lose(tr('The robot stopped answering. Press its connect button again (no need to switch it off).',
+                        'El robot ha dejado de responder. Pulsa otra vez su botón de conectar (no hace falta apagarlo).',
+                        'El robot ha deixat de respondre. Torna a prémer el seu botó de connectar (no cal apagar-lo).'));
+                }
+            }
+        }).finally(() => {
+            this.recovering = null;
+        });
+        this.queue = this.recovering.catch(() => {});
+    }
+
+    lose (reason) {
+        this.lastError = `${this.label}: ${reason}`;
+        this.note(this.lastError);
+        this.closePort().catch(() => {});
     }
 
     nextIdx () {
@@ -508,6 +665,7 @@ export class MakeblockF3Transport {
             const selected = await requestPort(this.kind);
             if (epoch !== this.epoch) throw cancelled();
             this.port = selected;
+            this.session++;
             if (bluetooth) {
                 selected.wholeFrames = this.bleWholeFrames;
                 selected.onFallback = error => this.note(`BLE: ${tr('single writes refused, using 20-byte pieces', 'escritura entera rechazada, se usan trozos de 20 bytes', 'escriptura sencera rebutjada, s’usen trossos de 20 bytes')} (${error.message})`);
@@ -532,8 +690,8 @@ export class MakeblockF3Transport {
             if (this.restartOnLive) await this.waitForReady(epoch);
             await this.waitForFirmware(epoch);
             if (this.stopCode && this.protocol === 'f3') await this.send(this.stopCode, {reply: false});
-            this.ready = true;
             this.lastError = '';
+            this.setReady(true);
         } catch (error) {
             let reason = error.message;
             if (isTimeout(error)) {
@@ -566,8 +724,9 @@ export class MakeblockF3Transport {
     // gets more time than the cable.
     // After the live-mode switch Codey restarts and announces itself with a
     // ready frame (08 ..). Without it, the probes below still decide.
-    async waitForReady (epoch, timeout = 6000) {
-        const ready = this.readySeen || await new Promise(resolve => {
+    readyFrame (timeout) {
+        if (this.readySeen) return Promise.resolve(true);
+        return new Promise(resolve => {
             const timer = setTimeout(() => {
                 this.readyWaiter = null;
                 resolve(false);
@@ -578,6 +737,10 @@ export class MakeblockF3Transport {
                 resolve(true);
             };
         });
+    }
+
+    async waitForReady (epoch, timeout = 6000) {
+        const ready = await this.readyFrame(timeout);
         if (epoch !== this.epoch) throw cancelled();
         this.note(ready ? tr('robot ready', 'robot listo', 'robot a punt') : tr('no ready frame, probing anyway', 'sin trama de listo, se sondea igualmente', 'sense trama de llest, se sondeja igualment'));
         // Give the restarted firmware a moment before the first script.
@@ -645,6 +808,7 @@ export class MakeblockF3Transport {
     }
 
     handlePayload (payload) {
+        this.lastSeen = Date.now();
         if (payload[0] === 0x08) {
             this.readySeen = true;
             if (this.readyWaiter) this.readyWaiter();
@@ -664,22 +828,26 @@ export class MakeblockF3Transport {
     write (bytes) {
         const operation = this.writes.then(async () => {
             if (this.writeGap) await new Promise(resolve => setTimeout(resolve, this.writeGap));
-            if (!this.port || !this.port.writable) throw new Error(tr('Connect the device first.', 'Conecta el dispositivo primero.', 'Connecta el dispositiu primer.'));
-            const writer = this.port.writable.getWriter();
+            const port = this.port;
+            if (!port || !port.writable) throw new Error(tr('Connect the device first.', 'Conecta el dispositivo primero.', 'Connecta el dispositiu primer.'));
+            // Bluetooth writes go straight to the radio; USB goes through the
+            // port's stream. A slow write is not aborted: aborting would break
+            // the stream for every later block.
+            const writer = port.send ? null : port.writable.getWriter();
             let timer;
+            this.lastSent = Date.now();
             try {
                 await Promise.race([
-                    writer.write(bytes),
+                    writer ? writer.write(bytes) : port.send(bytes),
                     new Promise((resolve, reject) => {
                         timer = setTimeout(() => {
-                            writer.abort().catch(() => {});
                             reject(new Error(tr('Sending to the robot did not finish in time.', 'El envío al robot no respondió a tiempo.', 'L’enviament al robot no ha respost a temps.')));
                         }, Math.max(this.timeout, 1000));
                     })
                 ]);
             } finally {
                 clearTimeout(timer);
-                writer.releaseLock();
+                if (writer) writer.releaseLock();
             }
         });
         this.writes = operation.catch(() => {});
@@ -688,7 +856,7 @@ export class MakeblockF3Transport {
 
     // Sends one script frame. With reply, resolves with the robot's raw answer text.
     // quiet: a connection probe, logged as one counted line without "no answer" lines.
-    async send (script, {reply = true, timeout = this.timeout, quiet = false} = {}) {
+    async send (script, {reply = true, timeout = this.timeout, quiet = false, key = 'probe'} = {}) {
         const idx = this.nextIdx();
         if (!reply) {
             this.note(`-> #${idx} ${script}`);
@@ -708,7 +876,7 @@ export class MakeblockF3Transport {
             expire = () => finish((quiet ? null : this.note(`#${idx} ${tr('no answer', 'sin respuesta', 'sense resposta')}`)) || timeoutError(tr('The robot did not answer in time.', 'El robot no respondió a tiempo.', 'El robot no ha respost a temps.')));
         });
         answer.catch(() => {});
-        if (quiet) this.note(`${tr('probe', 'sondeo', 'sondeig')} -> ${this.probes.join(' / ')}`, 'probe');
+        if (quiet) this.note(`${key === 'probe' ? tr('probe', 'sondeo', 'sondeig') : key} -> ${key === 'probe' ? this.probes.join(' / ') : script}`, key);
         else this.note(`-> #${idx}? ${script}`);
         try {
             await this.write(scriptFrame(script, idx, true));
@@ -730,9 +898,13 @@ export class MakeblockF3Transport {
         const operation = this.queue.then(async () => {
             if (epoch !== this.epoch) throw cancelled();
             try {
-                return parseReturnValue(await this.send(script, {timeout}));
+                const value = parseReturnValue(await this.send(script, {timeout}));
+                this.failures = 0;
+                return value;
             } catch (error) {
                 if (epoch === this.epoch) this.lastError = error.message;
+                // Started after this block leaves the queue, so the block fails at once.
+                if (isTimeout(error)) Promise.resolve().then(() => this.missedAnswer());
                 throw error;
             }
         });
@@ -786,7 +958,8 @@ export class MakeblockF3Transport {
 
     async closePort () {
         if (this.closing) return this.closing;
-        this.ready = false;
+        this.session++;
+        this.setReady(false);
         this.cancelAll();
         const port = this.port;
         const reader = this.reader;
