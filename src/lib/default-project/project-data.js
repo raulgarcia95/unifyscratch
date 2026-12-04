@@ -81,6 +81,24 @@ const projectData = translateFunction => {
                         dataFormat: 'png',
                         rotationCenterX: 85,
                         rotationCenterY: 85
+                    },
+                    {
+                        assetId: '3ea938d1d9b07249a5b8c5f8961dc9d1',
+                        name: translator(messages.costume, {index: 2}),
+                        bitmapResolution: 1,
+                        md5ext: '3ea938d1d9b07249a5b8c5f8961dc9d1.png',
+                        dataFormat: 'png',
+                        rotationCenterX: 85,
+                        rotationCenterY: 85
+                    },
+                    {
+                        assetId: '7f1b6bf30cd08f428ec039653d29fd8d',
+                        name: translator(messages.costume, {index: 3}),
+                        bitmapResolution: 1,
+                        md5ext: '7f1b6bf30cd08f428ec039653d29fd8d.png',
+                        dataFormat: 'png',
+                        rotationCenterX: 85,
+                        rotationCenterY: 85
                     }
                 ],
                 sounds: [
