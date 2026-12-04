@@ -4,6 +4,7 @@ import {deviceIconURL} from './device-icons.mjs';
 import {actionButton} from './action-buttons.mjs';
 import {openSetupGuide} from '../setup-guides.mjs';
 import {tr, textOf} from './runtime-texts.mjs';
+import {blockIconURL} from './block-icons.mjs';
 
 const clamp = boundedNumber;
 const msg = (id, defaultText) => ({
@@ -164,6 +165,7 @@ const createMicroPythonBoard = ({id, name, collaborator, icon, description, help
                 color1: icon.color1,
                 color2: icon.color2,
                 color3: icon.color3,
+                ...(icon.device ? {blockIconURI: blockIconURL(icon.device), menuIconURI: blockIconURL(icon.device)} : {}),
                 blocks: [
                     ...actionButton('showHelp', msg('showHelp', 'how to connect (help)')),
                     ...actionButton('connect', msg('connectUsb', 'connect by USB')),

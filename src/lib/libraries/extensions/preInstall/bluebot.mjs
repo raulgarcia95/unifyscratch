@@ -22,6 +22,7 @@ import {openSetupGuide} from '../setup-guides.mjs';
 import {actionButton} from './action-buttons.mjs';
 import {blueBotTexts} from './bluebot-texts.mjs';
 import {tr} from './runtime-texts.mjs';
+import {blockIconURL} from './block-icons.mjs';
 
 const id = 'blueBot';
 const name = 'BlueBot';
@@ -213,6 +214,8 @@ class BlueBot {
             id,
             name,
             ...colors,
+            blockIconURI: blockIconURL('blueBot'),
+            menuIconURI: blockIconURL('blueBot'),
             blocks: [
                 ...actionButton('showHelp', t('showHelp')),
                 ...actionButton('connectBluetooth', t('connectBluetooth')),

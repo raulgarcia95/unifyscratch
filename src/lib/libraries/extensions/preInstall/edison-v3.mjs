@@ -19,6 +19,7 @@ import {deviceIconURL} from './device-icons.mjs';
 import {openSetupGuide} from '../setup-guides.mjs';
 import {actionButton} from './action-buttons.mjs';
 import {tr} from './runtime-texts.mjs';
+import {blockIconURL} from './block-icons.mjs';
 
 export const EDISON_VENDOR_ID = 0x16d0;
 export const EDISON_PRODUCT_ID = 0x1207;
@@ -294,6 +295,8 @@ const blockClass = class EdisonV3 {
             color1: icon.color1,
             color2: icon.color2,
             color3: icon.color3,
+            blockIconURI: blockIconURL('edisonV3'),
+            menuIconURI: blockIconURL('edisonV3'),
             blocks: [
                 ...actionButton('showHelp', t('showHelp', 'how to connect Edison (help)')),
                 ...actionButton('connect', t('connect', 'connect Edison V3 by USB')),

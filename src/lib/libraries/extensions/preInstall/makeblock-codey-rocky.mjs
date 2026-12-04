@@ -11,6 +11,7 @@ import {deviceIconURL} from './device-icons.mjs';
 import {actionButton} from './action-buttons.mjs';
 import {openSetupGuide} from '../setup-guides.mjs';
 import {tr, defaultText} from './runtime-texts.mjs';
+import {blockIconURL} from './block-icons.mjs';
 
 const EXTENSION_ID = 'makeblockCodeyRocky';
 const iconURL = deviceIconURL('codeyRocky');
@@ -60,6 +61,8 @@ const blockClass = class MakeblockCodeyRocky {
             color1: '#12a3c7',
             color2: '#0b86a4',
             color3: '#086177',
+            blockIconURI: blockIconURL('codeyRocky'),
+            menuIconURI: blockIconURL('codeyRocky'),
             blocks: [
                 ...actionButton('showHelp', msg('codey.showHelp', 'how to connect Codey Rocky (help)')),
                 ...actionButton('connectBluetooth', msg('codey.connectBluetooth', 'connect Codey Rocky by Bluetooth')),

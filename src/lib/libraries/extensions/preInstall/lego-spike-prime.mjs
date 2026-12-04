@@ -12,6 +12,7 @@ import {openSetupGuide, pickText} from '../setup-guides.mjs';
 import {actionButton} from './action-buttons.mjs';
 import {spikePrimeTexts} from './lego-spike-prime-texts.mjs';
 import {tr, defaultText} from './runtime-texts.mjs';
+import {blockIconURL} from './block-icons.mjs';
 
 const id = 'legoSpikePrime';
 const name = 'LEGO SPIKE Prime';
@@ -122,6 +123,8 @@ class SpikePrime {
             id,
             name,
             ...colors,
+            blockIconURI: blockIconURL('spikePrime'),
+            menuIconURI: blockIconURL('spikePrime'),
             blocks: [
                 ...actionButton('showHelp', t('showHelp')),
                 ...actionButton('connectBluetooth', t('connectBluetooth')),
