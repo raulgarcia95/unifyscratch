@@ -1,3 +1,5 @@
+import {connectableClass} from '../../../connection-dots.mjs';
+
 // Each module is imported on its own: one that fails to load (for example a
 // network error while fetching its chunk) must not hide the others.
 const importModules = [
@@ -39,7 +41,9 @@ export default function (extensionManager) {
                             item => item.extensionId === entry.extensionId
                         );
                         if (existing !== -1) extensionManager.extensionLibraryContent.splice(existing, 1);
-                        extensionManager.addBultinExtension({...entry}, blockClass);
+                        // Robots and boards register their connection so the category menu
+                        // shows a red/green dot (lib/connection-dots.mjs).
+                        extensionManager.addBultinExtension({...entry}, connectableClass(blockClass));
                     });
                 }
             })

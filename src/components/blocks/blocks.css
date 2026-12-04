@@ -109,6 +109,25 @@
     font-size: 0.65rem;
 }
 
+/* Device connection dot next to the category name (see lib/connection-dots.mjs) */
+.blocks :global(.unifyConnectionDot) {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-right: 0.2rem;
+    border-radius: 50%;
+    vertical-align: 0.02rem;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+.blocks :global(.unifyConnectionDot.is-connected) {
+    background-color: #22C55E;
+}
+
+.blocks :global(.unifyConnectionDot.is-disconnected) {
+    background-color: #EF4444;
+}
+
 .blocks :global(.blocklyMinimalBody) {
     min-width: auto;
     min-height: auto;
