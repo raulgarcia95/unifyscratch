@@ -24,6 +24,7 @@ import {actionButtonsOf, markActionButtons} from '../lib/libraries/extensions/pr
 
 import {connect} from 'react-redux';
 import {updateToolbox} from '../reducers/toolbox';
+import {updateConnectionDots} from '../lib/connection-dots.mjs';
 import {activateColorPicker} from '../reducers/color-picker';
 import {closeExtensionLibrary, openSoundRecorder, openConnectionModal} from '../reducers/modals';
 import {activateCustomProcedures, deactivateCustomProcedures} from '../reducers/custom-procedures';
@@ -61,6 +62,7 @@ class Blocks extends React.Component {
             'handleConnectionModalStart',
             'handleDrop',
             'handleStatusButtonUpdate',
+            'updateConnectionDots',
             'handleOpenSoundRecorder',
             'handlePromptStart',
             'handlePromptCallback',
@@ -139,6 +141,10 @@ class Blocks extends React.Component {
         addFunctionListener(this.workspace, 'translate', this.onWorkspaceMetricsChange);
         addFunctionListener(this.workspace, 'zoom', this.onWorkspaceMetricsChange);
 
+        // Red/green connection dot next to device categories. Polled as well,
+        // because a dropped Bluetooth/USB link does not always emit an event.
+        this.connectionDotsInterval = setInterval(this.updateConnectionDots, 1000);
+
         this.attachVM();
         // Only update blocks/vm locale when visible to avoid sizing issues
         // If locale changes while not visible it will get handled in didUpdate
@@ -204,6 +210,7 @@ class Blocks extends React.Component {
         this.detachVM();
         this.workspace.dispose();
         clearTimeout(this.toolboxUpdateTimeout);
+        clearInterval(this.connectionDotsInterval);
 
         // Clear the flyout blocks so that they can be recreated on mount.
         this.props.vm.clearFlyoutBlocks();
@@ -234,6 +241,7 @@ class Blocks extends React.Component {
         const offset = this.workspace.toolbox_.getCategoryScrollOffset();
         this.workspace.updateToolbox(this.props.toolboxXML);
         this._renderedToolboxXML = this.props.toolboxXML;
+        this.updateConnectionDots();
 
         // In order to catch any changes that mutate the toolbox during "normal runtime"
         // (variable changes/etc), re-enable toolbox refresh.
@@ -547,6 +555,10 @@ class Blocks extends React.Component {
     }
     handleStatusButtonUpdate () {
         this.ScratchBlocks.refreshStatusButtons(this.workspace);
+        this.updateConnectionDots();
+    }
+    updateConnectionDots () {
+        updateConnectionDots(this.blocks, this.props.vm.runtime, this.props.locale);
     }
     handleOpenSoundRecorder () {
         this.props.onOpenSoundRecorder();
