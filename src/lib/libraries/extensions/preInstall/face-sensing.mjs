@@ -14,6 +14,7 @@
 import {boundedNumber} from './micropython-transport.mjs';
 import {makeIcon, msg} from './unifiscratch-extra-hardware.mjs';
 import {tr} from './runtime-texts.mjs';
+import {blockIconURL} from './block-icons.mjs';
 
 const STAGE_WIDTH = 480;
 const STAGE_HEIGHT = 360;
@@ -139,6 +140,8 @@ const blockClass = class FaceSensing {
             color1: icon.color1,
             color2: icon.color2,
             color3: icon.color3,
+            blockIconURI: blockIconURL('faceSensing'),
+            menuIconURI: blockIconURL('faceSensing'),
             blocks: [
                 {opcode: 'whenFaceDetected', blockType: 'hat', isEdgeActivated: true, text: t('whenDetected', 'when a face is detected')},
                 {opcode: 'faceDetected', blockType: 'Boolean', text: t('detected', 'face detected?')},

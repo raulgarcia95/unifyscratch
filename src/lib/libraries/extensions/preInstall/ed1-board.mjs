@@ -22,6 +22,7 @@ import {deviceIconURL} from './device-icons.mjs';
 import {actionButton} from './action-buttons.mjs';
 import {openSetupGuide} from '../setup-guides.mjs';
 import {tr, defaultText} from './runtime-texts.mjs';
+import {blockIconURL} from './block-icons.mjs';
 
 const MAX_SECONDS = 5;
 const MAX_STEPS = 2400;
@@ -181,6 +182,8 @@ const blockClass = class Ed1Board {
             color1: icon.color1,
             color2: icon.color2,
             color3: icon.color3,
+            blockIconURI: blockIconURL('ed1'),
+            menuIconURI: blockIconURL('ed1'),
             blocks: [
                 ...actionButton('showHelp', t('showHelp', 'how to connect ED1 (help)')),
                 ...actionButton('connect', t('connect', 'connect ED1 by USB')),

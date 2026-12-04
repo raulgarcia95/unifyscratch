@@ -14,6 +14,7 @@ import {openSetupGuide} from '../setup-guides.mjs';
 import {sensorKitTexts} from './microbit-sensor-kit-texts.mjs';
 import {actionButton} from './action-buttons.mjs';
 import {tr, textOf, defaultText} from './runtime-texts.mjs';
+import {blockIconURL} from './block-icons.mjs';
 
 const id = 'microbitSensorKit';
 const t = key => ({
@@ -95,6 +96,8 @@ class MicrobitSensorKit {
             color1: icon.color1,
             color2: icon.color2,
             color3: icon.color3,
+            blockIconURI: blockIconURL('kitSensores'),
+            menuIconURI: blockIconURL('kitSensores'),
             blocks: [
                 ...actionButton('showHelp', t('showHelp')),
                 ...actionButton('connectBluetooth', t('connectBluetooth')),

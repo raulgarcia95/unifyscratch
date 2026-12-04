@@ -11,6 +11,7 @@ import {deviceIconURL} from './device-icons.mjs';
 import {actionButton} from './action-buttons.mjs';
 import {openSetupGuide} from '../setup-guides.mjs';
 import {tr, defaultText} from './runtime-texts.mjs';
+import {blockIconURL} from './block-icons.mjs';
 
 const EXTENSION_ID = 'makeblockMbot2';
 const iconURL = deviceIconURL('mbot2');
@@ -46,6 +47,8 @@ const blockClass = class MakeblockMbot2 {
             color1: '#5b62d6',
             color2: '#484eb8',
             color3: '#343881',
+            blockIconURI: blockIconURL('mbot2'),
+            menuIconURI: blockIconURL('mbot2'),
             blocks: [
                 ...actionButton('showHelp', msg('mbot2.showHelp', 'how to connect mBot2 (help)')),
                 ...actionButton('connectBluetooth', msg('mbot2.connectBluetooth', 'connect mBot2 by Bluetooth')),

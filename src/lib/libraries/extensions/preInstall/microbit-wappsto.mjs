@@ -10,6 +10,7 @@ import {deviceIconURL} from './device-icons.mjs';
 import {openSetupGuide} from '../setup-guides.mjs';
 import {actionButton} from './action-buttons.mjs';
 import {tr, defaultText} from './runtime-texts.mjs';
+import {blockIconURL} from './block-icons.mjs';
 
 const id = 'wappstoBit';
 const name = 'Wappsto:bit';
@@ -131,6 +132,8 @@ class WappstoBit {
             color1: icon.color1,
             color2: icon.color2,
             color3: icon.color3,
+            blockIconURI: blockIconURL('wappstoBit'),
+            menuIconURI: blockIconURL('wappstoBit'),
             blocks: [
                 ...actionButton('showHelp', t('showHelp', 'how to connect Wappsto:bit (help)')),
                 ...actionButton('connectBluetooth', t('connectBluetooth', 'connect micro:bit by Bluetooth')),

@@ -10,6 +10,7 @@ import {deviceIconURL} from './device-icons.mjs';
 import {openSetupGuide} from '../setup-guides.mjs';
 import {actionButton} from './action-buttons.mjs';
 import {tr, defaultText} from './runtime-texts.mjs';
+import {blockIconURL} from './block-icons.mjs';
 
 const id = 'smartCutebot';
 const name = 'Cutebot';
@@ -130,6 +131,8 @@ class Cutebot {
             color1: icon.color1,
             color2: icon.color2,
             color3: icon.color3,
+            blockIconURI: blockIconURL('cutebot'),
+            menuIconURI: blockIconURL('cutebot'),
             blocks: [
                 ...actionButton('showHelp', t('showHelp', 'how to connect Cutebot (help)')),
                 ...actionButton('connectBluetooth', t('connectBluetooth', 'connect Cutebot by Bluetooth')),

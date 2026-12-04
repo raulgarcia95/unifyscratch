@@ -11,6 +11,7 @@ import {deviceIconURL} from './device-icons.mjs';
 import {openSetupGuide} from '../setup-guides.mjs';
 import {actionButton} from './action-buttons.mjs';
 import {tr, defaultText} from './runtime-texts.mjs';
+import {blockIconURL} from './block-icons.mjs';
 
 // Kept from the earlier MicroPython profile so saved projects still load.
 const id = 'microShield';
@@ -116,6 +117,8 @@ class MicroShield {
             color1: icon.color1,
             color2: icon.color2,
             color3: icon.color3,
+            blockIconURI: blockIconURL('microshield'),
+            menuIconURI: blockIconURL('microshield'),
             blocks: [
                 ...actionButton('showHelp', t('showHelp', 'how to connect micro:shield (help)')),
                 ...actionButton('connectBluetooth', t('connectBluetooth', 'connect micro:shield by Bluetooth')),
