@@ -449,7 +449,18 @@ test('Codey connects through Neuron when only the Neuron broadcast is answered, 
         Array.from(neuronFrame(1, 0x67, 0x01, [0x01, 40, 0, 40, 0])),
         Array.from(neuronFrame(1, 0x67, 0x01, [0x01, 0, 0, 0, 0]))
     ]);
-    assert.equal(extension.rockyVariants().length, 8);
-    await assert.rejects(extension.tryRockyVariant({N: 9}), /de 1 a 8/);
+    // A stop during a sweep ends it and still sends the zero-speed frame.
+    extension.transport.wait = () => new Promise((resolve, reject) => setTimeout(() => reject(new Error('stopped')), 5));
+    sent.length = 0;
+    await assert.rejects(extension.sweepRockyVariants({FROM: 1, TO: 100}), /stopped/);
+    assert.equal(sent.length, 2);
+    extension.transport.wait = async () => {};
+    assert.equal(extension.rockyVariants().length, 100);
+    assert.throws(() => extension.tryRockyVariant({N: 101}), /de 1 a 100/);
+    sent.length = 0;
+    await extension.sweepRockyVariants({FROM: 98, TO: 100});
+    assert.equal(sent.length, 6);
+    assert.equal(extension.lastVariantTried(), 100);
+    assert.deepEqual(sent[4], Array.from(neuronFrame(2, 0x62, 0x01, [0x01, 40, 0])));
     await extension.disconnect();
 });
