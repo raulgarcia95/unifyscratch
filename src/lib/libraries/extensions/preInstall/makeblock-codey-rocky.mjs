@@ -89,6 +89,13 @@ const blockClass = class MakeblockCodeyRocky {
                     blockType: 'command',
                     text: msg('codey.tryVariant', 'test Rocky motion, variant [N] (experiment)'),
                     arguments: {N: {type: 'number', defaultValue: 1}}},
+                {opcode: 'sweepRockyVariants',
+                    blockType: 'command',
+                    text: msg('codey.sweepVariants', 'test Rocky motion variants from [FROM] to [TO] (experiment)'),
+                    arguments: {FROM: {type: 'number', defaultValue: 1}, TO: {type: 'number', defaultValue: 100}}},
+                {opcode: 'lastVariantTried',
+                    blockType: 'reporter',
+                    text: msg('codey.lastVariant', 'last variant tried')},
                 {opcode: 'robotLog',
                     blockType: 'reporter',
                     text: msg('robotLog', 'robot messages (diagnostics)')},
@@ -223,33 +230,74 @@ const blockClass = class MakeblockCodeyRocky {
     // Rocky's Neuron motor command is not documented. Each variant sends one
     // candidate "both wheels at 40" command to one module for a second, then
     // the same command at 0; the user reports which variant moved the robot.
+    // Candidate Neuron motor commands, numbered from 1. For each module that
+    // answered: command ids 1..16 with two 'byte' speeds, one 'byte' speed and
+    // two 'short' speeds; then each module id addressed as a Neuron DC motor
+    // driver (type 62, subtypes 02 and 01).
     rockyVariants () {
         const t = this.transport;
         const devices = t.neuronDevices.length ? t.neuronDevices : DEFAULT_NEURON_DEVICES;
+        const twoBytes = value => [...t.neuronByte(value), ...t.neuronByte(value)];
+        const oneByte = value => t.neuronByte(value);
+        const twoShorts = value => [...t.neuronShort(value), ...t.neuronShort(value)];
         const variants = [];
         for (const device of devices) {
-            for (const command of [0x01, 0x02, 0x03]) {
-                variants.push({device, command, encode: value => [...t.neuronByte(value), ...t.neuronByte(value)], label: 'byte'});
+            for (let command = 1; command <= 16; command++) {
+                variants.push({device, command, encode: twoBytes, label: 'byte×2'});
+                variants.push({device, command, encode: oneByte, label: 'byte'});
+                variants.push({device, command, encode: twoShorts, label: 'short×2'});
             }
         }
         for (const device of devices) {
-            variants.push({device, command: 0x01, encode: value => [...t.neuronShort(value), ...t.neuronShort(value)], label: 'short'});
+            variants.push({device: {id: device.id, type: 0x62, subtype: 0x02}, command: 1, encode: twoBytes, label: 'byte×2'});
+            variants.push({device: {id: device.id, type: 0x62, subtype: 0x01}, command: 1, encode: oneByte, label: 'byte'});
         }
         return variants;
     }
 
-    async tryRockyVariant (args) {
+    variantAt (number) {
         const variants = this.rockyVariants();
-        const n = Math.round(Number(args.N));
+        const n = Math.round(Number(number));
         const variant = variants[n - 1];
         if (!variant) {
             throw new Error(tr(`Variants go from 1 to ${variants.length}.`, `Las variantes van de 1 a ${variants.length}.`, `Les variants van d’1 a ${variants.length}.`));
         }
-        const {device, command, encode, label} = variant;
-        this.transport.note(`${tr('variant', 'variante', 'variant')} ${n}: ${device.id}/${device.type.toString(16)}/${device.subtype.toString(16)} cmd ${command} ${label}`);
+        return {n, ...variant};
+    }
+
+    // Sends one candidate "both wheels at 40" for a second, then the same at 0.
+    async runVariant ({n, device, command, encode, label}) {
+        const hex = byte => byte.toString(16);
+        this.lastVariant = n;
+        this.transport.note(`${tr('variant', 'variante', 'variant')} ${n}: ${device.id}/${hex(device.type)}/${hex(device.subtype)} cmd ${command} ${label}`);
         await this.transport.sendNeuron(device.id, device.type, device.subtype, [command, ...encode(40)]);
-        await this.transport.wait(1000).catch(() => {});
-        await this.transport.sendNeuron(device.id, device.type, device.subtype, [command, ...encode(0)]);
+        try {
+            await this.transport.wait(1000);
+        } finally {
+            if (this.transport.isConnected()) {
+                await this.transport.sendNeuron(device.id, device.type, device.subtype, [command, ...encode(0)]).catch(() => {});
+            }
+        }
+    }
+
+    tryRockyVariant (args) {
+        return this.runVariant(this.variantAt(args.N));
+    }
+
+    // Tries the variants in turn; the red stop button ends the sweep, and
+    // "last variant tried" tells which one was running when Rocky moved.
+    async sweepRockyVariants (args) {
+        const total = this.rockyVariants().length;
+        const from = Math.max(1, Math.round(Number(args.FROM) || 1));
+        const to = Math.min(total, Math.round(Number(args.TO) || total));
+        for (let n = from; n <= to; n++) {
+            await this.runVariant(this.variantAt(n));
+            await this.transport.wait(500);
+        }
+    }
+
+    lastVariantTried () {
+        return this.lastVariant || 0;
     }
 
     robotLog () {
