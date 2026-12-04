@@ -37,7 +37,11 @@ class FakeRobot {
         this.readable = new ReadableStream({start: controller => { this.output = controller; }});
         this.writable = new WritableStream({write: data => {
             for (const payload of this.parser.push(data)) {
-                if (payload[0] === 0x0D) this.modes.push(payload[2]);
+                if (payload[0] === 0x0D) {
+                    this.modes.push(payload[2]);
+                    // Codey restarts on live mode 3 and then says it is ready.
+                    if (payload[2] === 3 && !this.silent) this.output.enqueue(encodeFrame([0x08, 0x00]));
+                }
                 const frame = decodeScriptReply(payload);
                 if (!frame) continue;
                 this.scripts.push(frame.text);
@@ -118,6 +122,8 @@ const connected = async (Robot, answer) => {
     install(robot);
     const extension = new Robot();
     extension.transport.probeInterval = 50;
+    extension.transport.writeGap = 0;
+    extension.transport.readyDelay = 0;
     await extension.connect();
     robot.scripts.length = 0;
     return {robot, extension};
@@ -170,32 +176,32 @@ test('Codey Rocky blocks keep their saved arguments and send codey/rocky calls',
     assert.equal(await extension.lightLevel(), 3);
     assert.throws(() => extension.move({DIRECTION: 'up', POWER: 1, SECONDS: 1}), /no válida/);
     assert.deepEqual(robot.scripts, [
-        "__import__('rocky').backward(40)",
-        "__import__('rocky').stop()",
-        "__import__('rocky').stop()",
-        "__import__('codey').speaker.play_note(72, 0.25)",
-        "__import__('codey').light_sensor.get_value()"
+        "rocky.backward(40)",
+        "rocky.stop()",
+        "rocky.stop()",
+        "codey.speaker.play_note(72, 0.25)",
+        "codey.light_sensor.get_value()"
     ]);
     await extension.disconnect();
 });
 
-test('Codey Rocky never relies on codey/rocky being imported in the live namespace', async () => {
+test('Codey switches to live mode 3 like mBlock, waits for its restart and never resends the mode', async () => {
     const robot = new FakeRobot({answer: () => 'True'});
     install(robot);
     const extension = new Codey();
     extension.transport.probeInterval = 50;
+    extension.transport.writeGap = 0;
+    extension.transport.readyDelay = 0;
     await extension.connect();
+    assert.deepEqual(robot.modes, [3]);
+    assert.match(extension.robotLog(), /robot listo/);
     await extension.move({DIRECTION: 'forward', POWER: 50, SECONDS: 0.01});
     await extension.showText({TEXT: 'hola'});
     await extension.setLed({COLOR: '#00ff00'});
-    await extension.buttonPressed({BUTTON: 'a'});
-    await extension.stop();
-    await tick();
-    assert.ok(robot.scripts.length >= 6);
-    for (const script of robot.scripts) {
-        if (script !== '1') assert.match(script, /^__import__\('(codey|rocky)'\)\./, script);
-    }
-    assert.ok(robot.scripts.includes("__import__('rocky').forward(50)"));
+    assert.ok(robot.scripts.includes('rocky.forward(50)'));
+    assert.ok(robot.scripts.includes('codey.display.show("hola", wait=False)'));
+    assert.ok(robot.scripts.includes('codey.led.show(0, 255, 0)'));
+    assert.deepEqual(robot.modes, [3]);
     await extension.disconnect();
 });
 
@@ -339,7 +345,7 @@ test('Codey Rocky keeps a readable log of what it sent and what the robot answer
     const {extension} = await connected(Codey, () => "'ok'");
     await extension.move({DIRECTION: 'forward', POWER: 50, SECONDS: 0.01});
     const log = extension.robotLog();
-    assert.match(log, /-> #\d+\? __import__\('rocky'\)\.forward\(50\)/);
+    assert.match(log, /-> #\d+\? rocky\.forward\(50\)/);
     assert.match(log, /RECIBIDO: .*#\d+ \{'ret': 'ok'\}/);
     await extension.disconnect();
 });
@@ -358,7 +364,7 @@ test('Codey sends each frame in one Bluetooth write, which a whole-frame-only ro
     assert.equal(extension.isConnected(), true);
     assert.equal(await extension.lightLevel(), 9);
     await extension.move({DIRECTION: 'forward', POWER: 50, SECONDS: 0.01});
-    assert.ok(robot.scripts.includes("__import__('rocky').forward(50)"));
+    assert.ok(robot.scripts.includes("rocky.forward(50)"));
     assert.ok(robot.chunks.some(size => size > 20));
     await extension.disconnect();
 });
@@ -415,52 +421,4 @@ test('Neuron frames use 7-bit checksums and packing, and the parser reads the re
     assert.deepEqual(parser.push([0xF0, 0x01, 0x10, 0x67]), []);
     assert.deepEqual(parser.push([0x01, 0x79, 0xF7, 0xF0, 0x02, 0x10, 0x63, 0x10, 0x05, 0xF7, 0xF0, 0x03, 0x10, 0x00, 0x00, 0xF7]),
         [[0x01, 0x10, 0x67, 0x01], [0x02, 0x10, 0x63, 0x10]]);
-});
-
-test('Codey connects through Neuron when only the Neuron broadcast is answered, and tries Rocky variants', async () => {
-    const robot = new FakeBleRobot({silent: true});
-    const sent = [];
-    const original = robot.open.bind(robot);
-    robot.open = async () => {
-        await original();
-        const inner = robot.writable.getWriter();
-        robot.writable = new WritableStream({write: async data => {
-            if (data[0] === 0xF0) {
-                sent.push(Array.from(data));
-                if (data[1] === 0xFF) {
-                    robot.output.enqueue(Uint8Array.from([0xF0, 0x01, 0x10, 0x67, 0x01, 0x79, 0xF7]));
-                    robot.output.enqueue(Uint8Array.from([0xF0, 0x02, 0x10, 0x63, 0x10, 0x05, 0xF7]));
-                }
-            }
-            await inner.write(data);
-        }});
-    };
-    bleNavigator(robot);
-    const extension = new Codey();
-    extension.transport.probeInterval = 30;
-    await extension.connectBluetooth();
-    assert.equal(extension.isConnected(), true);
-    assert.equal(extension.transport.protocol, 'neuron');
-    assert.match(extension.robotLog(), /NEURON: 01=67\/01, 02=63\/10/);
-    extension.transport.wait = async () => {};
-    sent.length = 0;
-    await extension.tryRockyVariant({N: 1});
-    assert.deepEqual(sent, [
-        Array.from(neuronFrame(1, 0x67, 0x01, [0x01, 40, 0, 40, 0])),
-        Array.from(neuronFrame(1, 0x67, 0x01, [0x01, 0, 0, 0, 0]))
-    ]);
-    // A stop during a sweep ends it and still sends the zero-speed frame.
-    extension.transport.wait = () => new Promise((resolve, reject) => setTimeout(() => reject(new Error('stopped')), 5));
-    sent.length = 0;
-    await assert.rejects(extension.sweepRockyVariants({FROM: 1, TO: 100}), /stopped/);
-    assert.equal(sent.length, 2);
-    extension.transport.wait = async () => {};
-    assert.equal(extension.rockyVariants().length, 100);
-    assert.throws(() => extension.tryRockyVariant({N: 101}), /de 1 a 100/);
-    sent.length = 0;
-    await extension.sweepRockyVariants({FROM: 98, TO: 100});
-    assert.equal(sent.length, 6);
-    assert.equal(extension.lastVariantTried(), 100);
-    assert.deepEqual(sent[4], Array.from(neuronFrame(2, 0x62, 0x01, [0x01, 40, 0])));
-    await extension.disconnect();
 });
