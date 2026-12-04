@@ -361,7 +361,10 @@ export class MakeblockF3Transport {
         probeInterval = 400,
         bleWholeFrames = false,
         discoveryFrames = [],
-        acceptNeuron = false
+        acceptNeuron = false,
+        liveMode = MODE_LIVE,
+        restartOnLive = false,
+        writeGap = 0
     } = {}) {
         this.label = label;
         // One probe script, or several tried in turn (the first answered wins).
@@ -378,6 +381,15 @@ export class MakeblockF3Transport {
         this.neuronParser = new NeuronParser();
         this.neuronDevices = [];
         this.protocol = 'f3';
+        // Live-mode number: CyberPi uses 1. Codey uses 3 (as mBlock does), and
+        // then restarts its firmware and sends a ready frame (08 ..) before it
+        // takes scripts; resending the mode would restart it again.
+        this.liveMode = liveMode;
+        this.restartOnLive = restartOnLive;
+        // Pause before each write (mBlock waits 100 ms between Codey frames).
+        this.writeGap = writeGap;
+        this.readyWaiter = null;
+        this.readyDelay = 800;
         this.stopCode = stop;
         this.baudRate = baudRate;
         this.timeout = timeout;
@@ -515,7 +527,9 @@ export class MakeblockF3Transport {
             this.reader = selected.readable.getReader();
             this.readTask = this.readLoop(this.reader);
             // Ask for live mode, then ping until the firmware answers a script frame.
-            await this.write(modeFrame(MODE_LIVE));
+            this.readySeen = false;
+            await this.write(modeFrame(this.liveMode));
+            if (this.restartOnLive) await this.waitForReady(epoch);
             await this.waitForFirmware(epoch);
             if (this.stopCode && this.protocol === 'f3') await this.send(this.stopCode, {reply: false});
             this.ready = true;
@@ -550,6 +564,26 @@ export class MakeblockF3Transport {
     // example) can miss the first live-mode frame while they settle after the
     // link opens, so the mode switch is repeated every few probes. Bluetooth
     // gets more time than the cable.
+    // After the live-mode switch Codey restarts and announces itself with a
+    // ready frame (08 ..). Without it, the probes below still decide.
+    async waitForReady (epoch, timeout = 6000) {
+        const ready = this.readySeen || await new Promise(resolve => {
+            const timer = setTimeout(() => {
+                this.readyWaiter = null;
+                resolve(false);
+            }, timeout);
+            this.readyWaiter = () => {
+                clearTimeout(timer);
+                this.readyWaiter = null;
+                resolve(true);
+            };
+        });
+        if (epoch !== this.epoch) throw cancelled();
+        this.note(ready ? tr('robot ready', 'robot listo', 'robot a punt') : tr('no ready frame, probing anyway', 'sin trama de listo, se sondea igualmente', 'sense trama de llest, se sondeja igualment'));
+        // Give the restarted firmware a moment before the first script.
+        if (ready) await new Promise(resolve => setTimeout(resolve, this.readyDelay));
+    }
+
     async waitForFirmware (epoch) {
         const total = this.kind === 'bluetooth' ? Math.max(this.connectTimeout, 10000) : this.connectTimeout;
         const deadline = Date.now() + total;
@@ -565,7 +599,7 @@ export class MakeblockF3Transport {
             if (epoch !== this.epoch) throw cancelled();
             if (neuronReady()) return;
             if (probes % 3 === 0) {
-                if (probes > 0) await this.write(modeFrame(MODE_LIVE));
+                if (probes > 0 && !this.restartOnLive) await this.write(modeFrame(this.liveMode));
                 for (const frame of this.discoveryFrames) await this.write(frame);
             }
             probes++;
@@ -611,6 +645,10 @@ export class MakeblockF3Transport {
     }
 
     handlePayload (payload) {
+        if (payload[0] === 0x08) {
+            this.readySeen = true;
+            if (this.readyWaiter) this.readyWaiter();
+        }
         const reply = decodeScriptReply(payload);
         if (!reply) {
             const head = payload.slice(0, 12).map(byte => byte.toString(16).padStart(2, '0'))
@@ -625,6 +663,7 @@ export class MakeblockF3Transport {
 
     write (bytes) {
         const operation = this.writes.then(async () => {
+            if (this.writeGap) await new Promise(resolve => setTimeout(resolve, this.writeGap));
             if (!this.port || !this.port.writable) throw new Error(tr('Connect the device first.', 'Conecta el dispositivo primero.', 'Connecta el dispositiu primer.'));
             const writer = this.port.writable.getWriter();
             let timer;
@@ -657,6 +696,7 @@ export class MakeblockF3Transport {
             return '';
         }
         let timer;
+        let expire;
         const answer = new Promise((resolve, reject) => {
             const finish = (error, text) => {
                 clearTimeout(timer);
@@ -665,12 +705,15 @@ export class MakeblockF3Transport {
                 else resolve(text);
             };
             this.pending.set(idx, {resolve: text => finish(null, text), reject: error => finish(error)});
-            timer = setTimeout(() => finish((quiet ? null : this.note(`#${idx} ${tr('no answer', 'sin respuesta', 'sense resposta')}`)) || timeoutError(tr('The robot did not answer in time.', 'El robot no respondió a tiempo.', 'El robot no ha respost a temps.'))), timeout);
+            expire = () => finish((quiet ? null : this.note(`#${idx} ${tr('no answer', 'sin respuesta', 'sense resposta')}`)) || timeoutError(tr('The robot did not answer in time.', 'El robot no respondió a tiempo.', 'El robot no ha respost a temps.')));
         });
+        answer.catch(() => {});
         if (quiet) this.note(`${tr('probe', 'sondeo', 'sondeig')} -> ${this.probes.join(' / ')}`, 'probe');
         else this.note(`-> #${idx}? ${script}`);
         try {
             await this.write(scriptFrame(script, idx, true));
+            // The wait for the answer starts once the frame is out (Codey spaces its writes).
+            if (this.pending.has(idx)) timer = setTimeout(expire, timeout);
         } catch (error) {
             const waiter = this.pending.get(idx);
             if (waiter) waiter.reject(error);
