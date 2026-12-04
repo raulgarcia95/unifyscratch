@@ -3,7 +3,9 @@
 // they need a bridge program, a firmware or a helper application.
 //
 // The table lives outside the extension modules so it also covers the curated
-// originals (LEGO, Microbit More, Arduino), whose code is pinned by hash.
+// originals (LEGO, Microbit More), whose code is pinned by hash.
+// Arduino (yokobond's xcx-arduino) has no guide on purpose: it behaves exactly
+// like the original, which asks nothing when it is added.
 // Texts are [English, Spanish, Catalan]. Steps may contain [text](url) links.
 
 export const SETUP_GUIDE_EVENT = 'unifiscratch-setup-guide';
@@ -37,7 +39,6 @@ const MICROSHIELD_HEX_PATH = `static/extensions/microshield/${MICROSHIELD_HEX_FI
 const ESP32_FIRMWARE_URL = 'https://micropython.org/download/ESP32_GENERIC/';
 const ESP_FLASHER_URL = 'https://espressif.github.io/esptool-js/';
 const MICROBLOCKS_URL = 'https://microblocks.fun/run/microblocks.html';
-const ARDUINO_IDE_URL = 'https://www.arduino.cc/en/software';
 const MBLOCK_URL = 'https://mblock.cc/';
 const PYBRICKS_CODE_URL = 'https://code.pybricks.com/';
 const KEYESTUDIO_URL = 'https://docs.keyestudio.com/projects/KS0809/en/latest/docs/ESP32/Software_Tutorial.html';
@@ -333,25 +334,6 @@ const guides = {
     makeblockMbot2: makeblockGuide('mBot2',
         ['connect mBot2 by USB', 'conectar mBot2 por USB', 'connecta mBot2 per USB'],
         ['connect mBot2 by Bluetooth', 'conectar mBot2 por Bluetooth', 'connecta mBot2 per Bluetooth']),
-    xcxArduino: {
-        name: 'Arduino UNO',
-        intro: ['The Arduino needs the StandardFirmata program, which comes with the Arduino IDE. You only load it once.', 'El Arduino necesita el programa StandardFirmata, que viene con el Arduino IDE. Solo hay que cargarlo una vez.', 'L’Arduino necessita el programa StandardFirmata, que ve amb l’Arduino IDE. Només cal carregar-lo una vegada.'],
-        actions: [{type: 'link', href: ARDUINO_IDE_URL, label: ['Download Arduino IDE', 'Descargar Arduino IDE', 'Descarregar l’Arduino IDE']}],
-        sections: [
-            {title: FIRST_TIME,
-                steps: [
-                    [`Install the [Arduino IDE](${ARDUINO_IDE_URL}) and connect the Arduino by USB.`, `Instala el [Arduino IDE](${ARDUINO_IDE_URL}) y conecta el Arduino por USB.`, `Instal·la l’[Arduino IDE](${ARDUINO_IDE_URL}) i connecta l’Arduino per USB.`],
-                    ['Open File > Examples > Firmata > StandardFirmata, choose your board and port, and press Upload.', 'Abre Archivo > Ejemplos > Firmata > StandardFirmata, elige la placa y el puerto y pulsa Subir.', 'Obre Fitxer > Exemples > Firmata > StandardFirmata, tria la placa i el port i prem Puja.'],
-                    CLOSE_TAB
-                ]},
-            {title: EVERY_TIME,
-                steps: [
-                    CHROME_USB,
-                    ['Press the orange warning button next to the extension’s name in the block palette and choose the port.', 'Pulsa el botón naranja de aviso junto al nombre de la extensión en la paleta de bloques y elige el puerto.', 'Prem el botó taronja d’avís al costat del nom de l’extensió a la paleta de blocs i tria el port.']
-                ]}
-        ],
-        note: ['The ultrasonic sensor block needs PingFirmata instead of StandardFirmata.', 'El bloque del sensor de ultrasonidos necesita PingFirmata en lugar de StandardFirmata.', 'El bloc del sensor d’ultrasons necessita PingFirmata en lloc de StandardFirmata.']
-    },
     // Privacy notices: these extensions send what the program gives them to an
     // external service, so the notice opens when the extension is added.
     chatgpt2scratch: onlineAiGuide('ChatGPT2Scratch', 'OpenAI', OPENAI_KEYS_URL,

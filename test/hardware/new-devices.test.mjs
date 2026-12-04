@@ -354,10 +354,15 @@ test('Edison card links to the bridge program and the help block opens the guide
     assert.deepEqual(opened, ['edisonV3']);
 });
 
+test('Arduino behaves like the original: no guide on add, help opens its own page', () => {
+    assert.equal(guideFor('xcxArduino'), null);
+    assert.equal(guideOpensOnAdd('xcxArduino'), false);
+});
+
 test('every extension that needs preparation has a complete guide in three languages', () => {
     const required = [
         'edisonV3', 'ed1Board', 'keyestudioEsp32', 'microShield', 'wappstoBit', 'smartCutebot',
-        'makeblockCodeyRocky', 'makeblockMbot2', 'xcxArduino', 'microbitMore', 'spikeessential', 'legoble',
+        'makeblockCodeyRocky', 'makeblockMbot2', 'microbitMore', 'spikeessential', 'legoble',
         'poweredup', 'legoremote', 'controlplus', 'duplotrain', 'legomario', 'legoluigi', 'legopeach',
         'ev3', 'boost', 'wedo2', 'gdxfor', 'legoSpikePrime', 'blueBot'
     ];
