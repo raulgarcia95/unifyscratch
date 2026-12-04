@@ -328,6 +328,28 @@ const guides = {
         ],
         note: LAST_ERROR
     },
+    taleBotPro: {
+        name: 'Tale-Bot Pro',
+        openOnAdd: false,
+        linkText: BLUETOOTH_GUIDE_LINK,
+        intro: ['Tale-Bot Pro connects by Bluetooth directly from Chrome or Edge: there is nothing to install on the robot or on the computer.', 'Tale-Bot Pro se conecta por Bluetooth directamente desde Chrome o Edge: no hay que instalar nada ni en el robot ni en el ordenador.', 'Tale-Bot Pro es connecta per Bluetooth directament des de Chrome o Edge: no cal instal·lar res ni al robot ni a l’ordinador.'],
+        actions: [],
+        sections: [
+            {title: ['1. Prepare it', '1. Prepararlo', '1. Preparar-lo'],
+                steps: [
+                    ['Charge the robot with its USB-C cable and turn it on.', 'Carga el robot con su cable USB-C y enciéndelo.', 'Carrega el robot amb el seu cable USB-C i encén-lo.'],
+                    ['Close the MatataCode app on tablets and phones nearby: the robot only accepts one Bluetooth connection at a time.', 'Cierra la app MatataCode en las tabletas y móviles cercanos: el robot solo acepta una conexión Bluetooth a la vez.', 'Tanca l’app MatataCode a les tauletes i mòbils propers: el robot només accepta una connexió Bluetooth alhora.']
+                ]},
+            {title: EVERY_TIME,
+                steps: [
+                    ['Use Chrome or Edge with the computer’s Bluetooth turned on.', 'Usa Chrome o Edge con el Bluetooth del ordenador activado.', 'Fes servir Chrome o Edge amb el Bluetooth de l’ordinador activat.'],
+                    ['Press the button «connect Tale-Bot Pro by Bluetooth» and choose your robot in the browser window.', 'Pulsa el botón «conectar Tale-Bot Pro por Bluetooth» y elige tu robot en la ventana del navegador.', 'Prem el botó «connecta Tale-Bot Pro per Bluetooth» i tria el teu robot a la finestra del navegador.'],
+                    ['Each step moves 10 cm. The blocks wait until the robot has finished each movement, dance or melody.', 'Cada paso avanza 10 cm. Los bloques esperan a que el robot termine cada movimiento, baile o melodía.', 'Cada pas avança 10 cm. Els blocs esperen que el robot acabi cada moviment, ball o melodia.'],
+                    ['The red stop sign stops the wheels and the blocks that remain.', 'La señal roja de parar detiene las ruedas y los bloques que faltan.', 'El senyal vermell d’aturar atura les rodes i els blocs que falten.']
+                ]}
+        ],
+        note: LAST_ERROR
+    },
     makeblockCodeyRocky: makeblockGuide('Codey Rocky',
         ['connect Codey Rocky by USB', 'conectar Codey Rocky por USB', 'connecta Codey Rocky per USB'],
         ['connect Codey Rocky by Bluetooth', 'conectar Codey Rocky por Bluetooth', 'connecta Codey Rocky per Bluetooth']),
