@@ -89,6 +89,7 @@ const robotExtensionIds = new Set([
     'makeblockcodeyrocky',
     'makeblockmbot2',
     'bluebot',
+    'talebotpro',
     'dashrobot',
     'edisonv3',
     'smartcutebot',

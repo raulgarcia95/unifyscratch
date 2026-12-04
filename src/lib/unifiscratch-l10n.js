@@ -2,6 +2,7 @@
 import {sensorKitTexts} from './libraries/extensions/preInstall/microbit-sensor-kit-texts.mjs';
 import {spikePrimeTexts} from './libraries/extensions/preInstall/lego-spike-prime-texts.mjs';
 import {blueBotTexts} from './libraries/extensions/preInstall/bluebot-texts.mjs';
+import {taleBotProTexts} from './libraries/extensions/preInstall/talebot-pro-texts.mjs';
 import {legoBluetoothMessages} from './libraries/extensions/preInstall/lego-bluetooth-texts.mjs';
 const UNIFISCRATCH_SITE_URL = 'https://sites.google.com/xtec.cat/unifiscratch/p%C3%A0gina-principal';
 const UNIFISCRATCH_CONTACT_EMAIL = 'rgarci95@xtec.cat';
@@ -344,6 +345,9 @@ const newExtensionMessages = language => {
     });
     Object.keys(blueBotTexts).forEach(key => {
         messages[`unifiscratch.extensions.blueBot.${key}`] = blueBotTexts[key][index];
+    });
+    Object.keys(taleBotProTexts).forEach(key => {
+        messages[`unifiscratch.extensions.taleBotPro.${key}`] = taleBotProTexts[key][index];
     });
     Object.keys(setupGuideTexts).forEach(key => {
         messages[`unifiscratch.setupGuide.${key}`] = setupGuideTexts[key][index];
