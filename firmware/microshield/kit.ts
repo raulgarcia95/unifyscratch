@@ -264,13 +264,9 @@ function irListen(p: number) {
     })
 }
 
-function irMark(pin: AnalogPin, us: number) {
-    pins.analogWritePin(pin, 341)
-    control.waitMicros(us)
-}
-
-function irSpace(pin: AnalogPin, us: number) {
-    pins.analogWritePin(pin, 0)
+// IR LED carrier on (duty 341) or off (0) for us microseconds.
+function irPulse(pin: AnalogPin, duty: number, us: number) {
+    pins.analogWritePin(pin, duty)
     control.waitMicros(us)
 }
 
@@ -281,14 +277,14 @@ function irSend(p: number, code: number) {
     pins.analogWritePin(pin, 0)
     pins.analogSetPeriod(pin, 26) // 38 kHz carrier
     const data = ((~code & 0xff) << 24) | ((code & 0xff) << 16) | (0xff << 8)
-    irMark(pin, 9000)
-    irSpace(pin, 4500)
+    irPulse(pin, 341, 9000)
+    irPulse(pin, 0, 4500)
     for (let i = 0; i < 32; i++) {
-        irMark(pin, 560)
-        irSpace(pin, (data >> i) & 1 ? 1690 : 560)
+        irPulse(pin, 341, 560)
+        irPulse(pin, 0, (data >> i) & 1 ? 1690 : 560)
     }
-    irMark(pin, 560)
-    irSpace(pin, 0)
+    irPulse(pin, 341, 560)
+    irPulse(pin, 0, 0)
     pins.digitalWritePin(pinOf(p), 0)
 }
 
