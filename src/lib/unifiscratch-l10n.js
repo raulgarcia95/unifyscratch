@@ -18,10 +18,16 @@ const descriptor = (id, defaultText, description) => ({
 
 const localize = (intl, value) => {
     if (value && value.id && (value.defaultMessage || value.default)) {
-        return intl.formatMessage({
+        const text = intl.formatMessage({
             id: value.id,
             defaultMessage: value.defaultMessage || value.default
         });
+        if (typeof text === 'string') return text;
+        // The VM's formatMessage shares this translation table and replaces an
+        // entry it has used (an extension name, for example) with
+        // {message, format}. React cannot show that object, so take its text.
+        if (text && typeof text.message === 'string') return text.message;
+        return value.defaultMessage || value.default;
     }
     return value;
 };
