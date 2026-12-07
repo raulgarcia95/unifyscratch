@@ -237,6 +237,10 @@
 .coming-soon-item {
     position: relative;
     cursor: auto;
+}
+
+/* Grey everything but the red banner (a filter on the card would grey it too). */
+.coming-soon-item > :not(.coming-soon-banner) {
     filter: grayscale(1);
 }
 
