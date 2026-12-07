@@ -31,12 +31,16 @@ class LibraryItemComponent extends React.PureComponent {
                     styles.libraryItem,
                     styles.featuredItem,
                     {
-                        [styles.disabled]: this.props.disabled
+                        [styles.disabled]: this.props.disabled && !this.props.comingSoon,
+                        [styles.comingSoonItem]: this.props.comingSoon
                     },
                     this.props.extensionId ? styles.libraryItemExtension : null,
                     this.props.hidden ? styles.hidden : null
                 )}
             >
+                {this.props.comingSoon ? (
+                    <div className={styles.comingSoonBanner}>{this.props.comingSoon}</div>
+                ) : null}
                 <div
                     aria-label={typeof this.props.name === 'string' ? this.props.name : null}
                     className={styles.featuredImageContainer}
@@ -45,7 +49,7 @@ class LibraryItemComponent extends React.PureComponent {
                     onClick={this.props.onClick}
                     onKeyPress={this.props.onKeyPress}
                 >
-                    {this.props.disabled ? (
+                    {this.props.disabled && !this.props.comingSoon ? (
                         <div className={styles.comingSoonText}>
                             <FormattedMessage
                                 defaultMessage="Coming Soon"
@@ -188,6 +192,7 @@ LibraryItemComponent.propTypes = {
         PropTypes.string,
         PropTypes.node
     ]),
+    comingSoon: PropTypes.string,
     disabled: PropTypes.bool,
     extensionId: PropTypes.string,
     extraLinks: PropTypes.arrayOf(PropTypes.shape({

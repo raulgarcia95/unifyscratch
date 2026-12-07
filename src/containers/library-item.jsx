@@ -112,6 +112,7 @@ class LibraryItem extends React.PureComponent {
             <LibraryItemComponent
                 bluetoothRequired={this.props.bluetoothRequired}
                 collaborator={this.props.collaborator}
+                comingSoon={this.props.comingSoon}
                 description={this.props.description}
                 disabled={this.props.disabled}
                 extensionId={this.props.extensionId}
@@ -146,6 +147,7 @@ LibraryItem.propTypes = {
         PropTypes.string,
         PropTypes.node
     ]),
+    comingSoon: PropTypes.string,
     disabled: PropTypes.bool,
     extensionId: PropTypes.string,
     extraLinks: PropTypes.arrayOf(PropTypes.object),

@@ -6,6 +6,35 @@
 import {DEVICE_PHOTOS} from './device-photos.mjs';
 
 const ICONS = {
+    mtiny: `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360">
+<rect width="480" height="360" fill="#B2E0F9"/><ellipse cx="240" cy="300" rx="150" ry="16" fill="#1F2937" opacity=".14"/>
+<g stroke="#1F2937" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+ <ellipse cx="160" cy="262" rx="34" ry="38" fill="#374151"/>
+ <ellipse cx="320" cy="262" rx="34" ry="38" fill="#374151"/>
+ <path d="M130 140 Q130 80 240 80 Q350 80 350 140 V250 Q350 290 310 290 H170 Q130 290 130 250Z" fill="#F8FAFC"/>
+ <path d="M150 128 Q150 100 240 100 Q330 100 330 128 V196 Q330 218 306 218 H174 Q150 218 150 196Z" fill="#1E293B"/>
+ <path d="M170 86 L150 52 L196 74Z" fill="#F59E0B"/>
+ <path d="M310 86 L330 52 L284 74Z" fill="#F59E0B"/>
+ <rect x="208" y="236" width="64" height="30" rx="14" fill="#38BDF8"/>
+</g>
+<circle cx="200" cy="156" r="20" fill="#38BDF8"/><circle cx="280" cy="156" r="20" fill="#38BDF8"/>
+<circle cx="206" cy="150" r="7" fill="#fff"/><circle cx="286" cy="150" r="7" fill="#fff"/>
+<path d="M222 192 Q240 204 258 192" fill="none" stroke="#38BDF8" stroke-width="6" stroke-linecap="round"/>
+<circle cx="160" cy="262" r="12" fill="#9CA3AF"/><circle cx="320" cy="262" r="12" fill="#9CA3AF"/>
+</svg>`,
+    taleBotPro: `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360">
+<rect width="480" height="360" fill="#B2E0F9"/><ellipse cx="240" cy="300" rx="150" ry="16" fill="#1F2937" opacity=".14"/>
+<g stroke="#1F2937" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+ <rect x="120" y="96" width="240" height="190" rx="46" fill="#F8FAFC"/>
+ <rect x="150" y="122" width="180" height="96" rx="30" fill="#1E293B"/>
+ <path d="M120 236 H360 V250 Q360 286 324 286 H156 Q120 286 120 250Z" fill="#F97316"/>
+ <rect x="226" y="62" width="28" height="36" rx="8" fill="#F97316"/>
+ <circle cx="240" cy="56" r="14" fill="#FACC15"/>
+</g>
+<ellipse cx="200" cy="168" rx="18" ry="22" fill="#FACC15"/><ellipse cx="280" cy="168" rx="18" ry="22" fill="#FACC15"/>
+<circle cx="205" cy="161" r="6" fill="#fff"/><circle cx="285" cy="161" r="6" fill="#fff"/>
+<circle cx="170" cy="258" r="8" fill="#fff"/><circle cx="310" cy="258" r="8" fill="#fff"/>
+</svg>`,
     microshield: `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240">
 <defs><radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#FFF8E7"/><stop offset="1" stop-color="#FFE2B0"/></radialGradient></defs>
 <rect width="320" height="240" rx="24" fill="url(#bg)"/>
