@@ -278,7 +278,7 @@ const knownExtensionCards = {
             description: 'Fes servir més sensors, botons i funcions Bluetooth de micro:bit.'
         },
         spikeessential: {name: 'LEGO SPIKE Essential', description: 'Controla hubs i elements de LEGO SPIKE Essential.'},
-        legoble: {name: 'LEGO BLE Device', description: 'Conecta a qualsevol hub LEGO bluetooth BLE i envia/rep dades en cru.'},
+        legoble: {name: 'LEGO BLE Device', description: 'Connecta a qualsevol hub LEGO Bluetooth BLE i envia/rep dades en cru.'},
         poweredup: {name: 'LEGO Powered UP', description: 'Experimenta lliurement amb el hub 88009 (Trens).'},
         legoremote: {name: 'LEGO Powered UP Remote', description: 'Fes servir el comandament LEGO als projectes.'},
         controlplus: {name: 'LEGO Technic CONTROL+', description: 'Controla hubs i motors Technic CONTROL+.'},

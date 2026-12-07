@@ -25,7 +25,7 @@ import {tr} from './runtime-texts.mjs';
 import {blockIconURL} from './block-icons.mjs';
 
 const id = 'blueBot';
-const name = 'BlueBot';
+const name = 'Blue-Bot';
 const t = key => msg(`blueBot.${key}`, blueBotTexts[key][0]);
 const colors = {color1: '#0284c7', color2: '#0369a1', color3: '#075985'};
 

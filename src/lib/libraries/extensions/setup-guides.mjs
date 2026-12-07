@@ -327,7 +327,7 @@ const guides = {
         note: LAST_ERROR
     },
     blueBot: {
-        name: 'BlueBot',
+        name: 'Blue-Bot',
         openOnAdd: false,
         linkText: BLUETOOTH_GUIDE_LINK,
         intro: ['BlueBot connects by Bluetooth directly from Chrome or Edge: there is nothing to install on the robot or on the computer.', 'BlueBot se conecta por Bluetooth directamente desde Chrome o Edge: no hay que instalar nada ni en el robot ni en el ordenador.', 'BlueBot es connecta per Bluetooth directament des de Chrome o Edge: no cal instal·lar res ni al robot ni a l’ordinador.'],
