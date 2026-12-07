@@ -6,7 +6,7 @@
 // licensed MakeCode extension wappsto/pxt-wappsto; the code here is our own.
 //
 // Host -> micro:bit, one order per line:
-//   ?                  -> replies "WB1"
+//   ?                  -> replies "WB2"
 //   K                  keepalive (host sends every 500 ms)
 //   S                  stop: silence the speaker and set pins 0-2 to 0
 //   I bits             LED matrix, 25-bit number (bit 0 = top-left)
@@ -23,6 +23,7 @@
 //   U id number        send a number to Wappsto
 //   X id text          send a text to Wappsto
 //   Z                  clear the data model on Wappsto
+//   Q id OP ...        sensor kit on P0-P2, see kit.ts
 // micro:bit -> host:
 //   D a b temp light ax ay az        every 100 ms while the host talks
 //   E online signal lat lon          every second
@@ -245,6 +246,7 @@ function validId(id: number, min: number, max: number): boolean {
 
 function stopAll() {
     music.stopAllSounds()
+    kitStop()
     for (let p = 0; p <= 2; p++) pins.digitalWritePin(pinOf(p), 0)
 }
 
@@ -258,7 +260,7 @@ function handle(line: string) {
     // Text after the first number (value id).
     const space = rest.indexOf(" ")
     const tail = space < 0 ? "" : clean(rest.substr(space + 1))
-    if (cmd == "?") send("WB1")
+    if (cmd == "?") send("WB2")
     else if (cmd == "K") { }
     else if (cmd == "S") stopAll()
     else if (cmd == "I") showBits(n[0] || 0)
@@ -294,6 +296,7 @@ function handle(line: string) {
     else if ((cmd == "U" && validId(n[0], 1, 15)) || (cmd == "X" && validId(n[0], 16, 20))) {
         valueText(CMD_DATA, n[0], tail)
     }
+    else if (cmd == "Q") kitHandle(rest)
     else if (cmd == "Z") {
         // Like the original extension, clean is sent even when offline.
         write(frame(CMD_CLEAN, [], null))

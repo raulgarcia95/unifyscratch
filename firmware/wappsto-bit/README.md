@@ -50,3 +50,8 @@ Una orden por línea (`\n`). Ver la cabecera de `main.ts`.
 Sensores cada 100 ms: `D botonA botonB temperatura luz ax ay az`.
 Estado de Wappsto cada segundo: `E online señal latitud longitud`.
 Valores que llegan de Wappsto: `W id texto`.
+
+Kit de sensores (`kit.ts`, desde la versión que responde `WB2`): órdenes
+`Q id OP ...` sobre P0, P1 y P2 (lectura analógica y digital, salidas, PWM,
+servo, tono, HC-SR04, DHT11, infrarrojos NEC y tira de LED de hasta 30).
+La Wappsto:bit usa el bus I2C, así que no hay OLED, giroscopio, CO2 ni barómetro.

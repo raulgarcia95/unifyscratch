@@ -11,6 +11,8 @@ import {openSetupGuide} from '../setup-guides.mjs';
 import {actionButton} from './action-buttons.mjs';
 import {tr, defaultText} from './runtime-texts.mjs';
 import {blockIconURL} from './block-icons.mjs';
+import {kitBlocks, kitMenus, withKit} from './kit-core.mjs';
+import {lineKitDriver} from './line-kit-driver.mjs';
 
 const id = 'wappstoBit';
 const name = 'Wappsto:bit';
@@ -23,6 +25,14 @@ export const TEXT_IDS = ['16', '17', '18', '19', '20'];
 // Same order as the firmware's TEMPLATES table.
 export const TEMPLATES = ['temperature', 'light', 'compass', 'acceleration', 'rotation', 'magnetic', 'number', 'latitude', 'longitude', 'sound'];
 const MAX_TEXT = 24;
+
+// Sensor kit on the three crocodile pins. The Wappsto:bit keeps the I2C bus,
+// so no OLED, gyro, CO2 or barometer.
+export const WAPPSTO_KIT_PINS = {pins: ['0', '1', '2'].map(n => ({text: `P${n}`, value: n}))};
+const WAPPSTO_KIT = {
+    has: ['analog', 'digital', 'outputs', 'pwm', 'servo', 'buzzer', 'tone', 'sonar', 'dht', 'ir', 'irSend', 'strip'],
+    defaults: {digital: '0', analog: '1', pwm: '2', ir: '0', trig: '1', echo: '2', rgb: ['0', '1', '2'], stripCount: 30}
+};
 
 // "D a b temp light ax ay az"
 export const parseSensors = line => {
@@ -105,6 +115,24 @@ class WappstoBit {
             onLine: text => this.onLine(text)
         });
         if (runtime) bindSafetyEvents(runtime, this.transport);
+        this.kitPins = WAPPSTO_KIT_PINS;
+        // Kit orders came with firmware WB2: an older .hex would just time out.
+        const transport = this.transport;
+        this.kitDriver = lineKitDriver({
+            get epoch () {
+                return transport.epoch;
+            },
+            wait: (seconds, epoch) => transport.wait(seconds, epoch),
+            request: (order, match) => {
+                if (transport.isConnected() && /^WB1\b/.test(String(transport.version || ''))) {
+                    return Promise.reject(new Error(tr('The micro:bit has an old program: load the Wappsto:bit .hex again (see the guide).',
+                        'La micro:bit tiene un programa antiguo: vuelve a cargar el .hex de Wappsto:bit (ver la guía).',
+                        'La micro:bit té un programa antic: torna a carregar el .hex de Wappsto:bit (mira la guia).')));
+                }
+                return transport.request(order, match);
+            }
+        });
+        this.kitWait = seconds => this.transport.wait(seconds);
     }
 
     onLine (text) {
@@ -273,9 +301,12 @@ class WappstoBit {
                         PIN: {type: 'string', menu: 'pins', defaultValue: '0'},
                         MODE: {type: 'string', menu: 'modes', defaultValue: 'a'}
                     }
-                }
+                },
+                '---',
+                ...kitBlocks(WAPPSTO_KIT)
             ],
             menus: {
+                ...kitMenus(WAPPSTO_KIT_PINS),
                 numberIds: {acceptReporters: true, items: NUMBER_IDS},
                 textIds: {acceptReporters: true, items: TEXT_IDS},
                 allIds: {acceptReporters: true, items: NUMBER_IDS.concat(TEXT_IDS)},
@@ -502,6 +533,7 @@ WappstoBit.EXTENSION_ID = id;
 
 const iconURL = deviceIconURL('wappstoBit');
 
+withKit(WappstoBit);
 export const blockClass = WappstoBit;
 export const entry = {
     name,
@@ -509,7 +541,7 @@ export const entry = {
     collaborator: 'Seluxit / Unifyscratch',
     iconURL,
     insetIconURL: iconURL,
-    description: msg('wappstoBit.description', 'micro:bit on Wappsto:bit by Bluetooth or USB: send and receive Wappsto cloud data, sensors, LED display and pins.'),
+    description: msg('wappstoBit.description', 'micro:bit on Wappsto:bit by Bluetooth or USB: Wappsto cloud data, sensors, LED display and the sensor kit on P0-P2.'),
     tags: ['device', 'hardware'],
     featured: true,
     disabled: false,
