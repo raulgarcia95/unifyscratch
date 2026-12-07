@@ -166,8 +166,10 @@ export const decodeValue = data => {
     return '';
 };
 
-// Encodes a value for setVarMsg.
+// Encodes a value for setVarMsg. Bytes (Uint8Array or a list of 0..255) go
+// as a string with those exact bytes: [data:asByteArray] turns it back.
 export const encodeValue = value => {
+    if (value instanceof Uint8Array || Array.isArray(value)) return [2, ...Array.from(value, b => b & 0xFF)];
     if (typeof value === 'boolean') return [3, value ? 1 : 0];
     if (typeof value === 'number') {
         if (!Number.isInteger(value)) throw new Error(tr('The board only accepts integers.', 'La placa solo admite números enteros.', 'La placa només admet nombres enters.'));
@@ -214,15 +216,27 @@ const OPCODES = Object.freeze({
     decrementAndJmp: 26,
     waitMicros: 32,
     waitMillis: 33,
+    millis: 43,
     returnResult: 35,
     commandPrimitive: 36,
     reporterPrimitive: 37,
     add: 50,
     subtract: 51,
     multiply: 52,
+    bitAnd: 55,
+    bitShiftRight: 60,
     lessThan: 61,
     equal: 63,
+    greaterOrEq: 65,
     not: 67,
+    newList: 80,
+    at: 81,
+    atPut: 82,
+    size: 83,
+    analogRead: 86,
+    analogWrite: 87,
+    digitalRead: 88,
+    digitalWrite: 89,
     i2cSet: 95,
     i2cGet: 96,
     codeEnd: 127

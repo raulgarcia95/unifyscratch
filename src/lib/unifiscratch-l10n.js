@@ -256,7 +256,15 @@ const newExtensionTexts = {
     'dashRobot.sound.tires': ['tires', 'derrape', 'derrapada'],
     'dashRobot.sound.helicopter': ['helicopter', 'helicóptero', 'helicòpter'],
     'dashRobot.sound.beep': ['beep', 'pitido', 'xiulet'],
-    'ed1Board.description': ['USB control for the Citilab ED1 with its MicroBlocks firmware.', 'Control USB de la Citilab ED1 con su firmware MicroBlocks.', 'Control USB de la Citilab ED1 amb el seu firmware MicroBlocks.'],
+    'ed1Board.description': ['Citilab ED1 by USB with its MicroBlocks firmware, with the sensor kit.', 'Citilab ED1 por USB con su firmware MicroBlocks, con el kit de sensores.', 'Citilab ED1 per USB amb el seu firmware MicroBlocks, amb el kit de sensors.'],
+    'ed1Board.irOnBoard': ['board receiver', 'receptor de la placa', 'receptor de la placa'],
+    'keyestudioEsp32.description': ['Keyestudio ESP32 PLUS by USB with MicroBlocks, with the sensor kit.', 'Keyestudio ESP32 PLUS por USB con MicroBlocks, con el kit de sensores.', 'Keyestudio ESP32 PLUS per USB amb MicroBlocks, amb el kit de sensors.'],
+    'keyestudioEsp32.showHelp': ['how to connect the ESP32 (help)', 'cómo conectar la ESP32 (ayuda)', 'com connectar l’ESP32 (ajuda)'],
+    'keyestudioEsp32.connect': ['connect ESP32 by USB', 'conectar ESP32 por USB', 'connecta l’ESP32 per USB'],
+    'keyestudioEsp32.disconnect': ['disconnect ESP32', 'desconectar ESP32', 'desconnecta l’ESP32'],
+    'keyestudioEsp32.connected': ['ESP32 connected?', '¿ESP32 conectada?', 'ESP32 connectada?'],
+    'keyestudioEsp32.pinDigital': ['pin [PIN] digital [VALUE] for [SECONDS] s (max 5)', 'pin [PIN] digital [VALUE] durante [SECONDS] s (máx. 5)', 'pin [PIN] digital [VALUE] durant [SECONDS] s (màx. 5)'],
+    'keyestudioEsp32.pinPwm': ['pin [PIN] PWM [VALUE] (0-1023) for [SECONDS] s (max 5)', 'pin [PIN] PWM [VALUE] (0-1023) durante [SECONDS] s (máx. 5)', 'pin [PIN] PWM [VALUE] (0-1023) durant [SECONDS] s (màx. 5)'],
     'ed1Board.connect': ['connect ED1 by USB', 'conectar ED1 por USB', 'connecta ED1 per USB'],
     'ed1Board.disconnect': ['disconnect ED1', 'desconectar ED1', 'desconnecta ED1'],
     'ed1Board.connected': ['ED1 connected?', '¿ED1 conectada?', 'ED1 connectada?'],
@@ -435,7 +443,6 @@ const unifiscratchMessages = {
         'unifiscratch.extensions.codey.loudness': 'loudness',
         'unifiscratch.extensions.codey.dial': 'gear potentiometer',
         'unifiscratch.extensions.arduinoUno.description': 'USB control for Arduino UNO with StandardFirmata loaded on the board.',
-        'unifiscratch.extensions.keyestudioEsp32.description': 'USB control for Keyestudio ESP32 with MicroPython firmware.',
         'unifiscratch.extensions.wappstoBit.description': 'micro:bit on Wappsto:bit by Bluetooth or USB: send and receive Wappsto cloud data, sensors, LED display and pins.',
         ...newExtensionMessages('en')
     },
@@ -514,7 +521,6 @@ const unifiscratchMessages = {
         'unifiscratch.extensions.codey.loudness': 'volumen del sonido',
         'unifiscratch.extensions.codey.dial': 'potenciómetro',
         'unifiscratch.extensions.arduinoUno.description': 'Control USB para Arduino UNO con StandardFirmata cargado en la placa.',
-        'unifiscratch.extensions.keyestudioEsp32.description': 'Control USB para Keyestudio ESP32 con firmware MicroPython.',
         'unifiscratch.extensions.wappstoBit.description': 'micro:bit en Wappsto:bit por Bluetooth o USB: envía y recibe datos de la nube Wappsto, sensores, pantalla LED y pines.',
         ...newExtensionMessages('es')
     },
@@ -593,7 +599,6 @@ const unifiscratchMessages = {
         'unifiscratch.extensions.codey.loudness': 'volum del so',
         'unifiscratch.extensions.codey.dial': 'potenciòmetre',
         'unifiscratch.extensions.arduinoUno.description': 'Control USB per a Arduino UNO amb StandardFirmata carregat a la placa.',
-        'unifiscratch.extensions.keyestudioEsp32.description': 'Control USB per a Keyestudio ESP32 amb firmware MicroPython.',
         'unifiscratch.extensions.wappstoBit.description': 'micro:bit a Wappsto:bit per Bluetooth o USB: envia i rep dades del núvol Wappsto, sensors, pantalla LED i pins.',
         ...newExtensionMessages('ca')
     }

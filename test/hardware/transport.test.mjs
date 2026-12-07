@@ -3,7 +3,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
 import {MicroPythonTransport, bindSafetyEvents, boundedMotion} from '../../src/lib/libraries/extensions/preInstall/micropython-transport.mjs';
-import {entries} from '../../src/lib/libraries/extensions/preInstall/unifiscratch-extra-hardware.mjs';
 import {blockClass as CutebotRobot} from '../../src/lib/libraries/extensions/preInstall/microbit-cutebot.mjs';
 
 const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -171,16 +170,19 @@ test('robot blocks emit bounded commands and cannot execute arbitrary Python', a
     assert.equal(typeof robot.runPython, 'undefined');
 });
 
-test('ESP32 board uses its own pin API, rejects invalid pins and stops timed outputs', () => {
-    const board = new (entries.find(x => x.entry.extensionId === 'keyestudioEsp32').blockClass)();
-    let source;
-    board.transport.runPython = code => { source = code; };
-    board.digitalWrite({PIN: 2, VALUE: '1', SECONDS: 1});
-    assert.match(source, /Pin\(2, Pin.OUT\)/);
-    assert.match(source, /finally:\n    _pin.value\(0\)/);
+test('Keyestudio ESP32 (MicroBlocks) checks pins and switches timed outputs off', async () => {
+    const {blockClass: Esp32} = await import('../../src/lib/libraries/extensions/preInstall/keyestudio-esp32.mjs');
+    const board = new Esp32({on () {}});
+    const calls = [];
+    board.kitDriver = {
+        digitalWrite: (pin, on) => calls.push(['w', pin, on]),
+        pwm: (pin, value) => calls.push(['p', pin, value])
+    };
+    board.transport.wait = () => Promise.resolve();
+    board.transport.isConnected = () => true;
+    await board.digitalWrite({PIN: 'IO2', VALUE: '1', SECONDS: 1});
+    await board.pwmWrite({PIN: 2, VALUE: 9999, FREQ: 50000, SECONDS: 1});
+    assert.deepEqual(calls, [['w', '2', true], ['w', '2', false], ['p', '2', 1023], ['p', '2', 0]]);
     assert.throws(() => board.digitalWrite({PIN: 1.5}), /Pin no permitido/);
-    assert.throws(() => board.digitalWrite({PIN: 37}), /Pin no permitido/);
-    board.pwmWrite({PIN: 2, VALUE: 9999, FREQ: 50000, SECONDS: 1});
-    assert.match(source, /_pwm.duty\(1023\)/);
-    assert.match(source, /freq=40000/);
+    assert.throws(() => board.digitalWrite({PIN: 34}), /Pin no permitido/);
 });

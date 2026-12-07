@@ -15,6 +15,7 @@ const modules = [
     'microbit-sensor-kit.mjs',
     'dash-robot.mjs',
     'ed1-board.mjs',
+    'keyestudio-esp32.mjs',
     'face-sensing.mjs',
     'edison-v3.mjs',
     'lego-spike-prime.mjs',

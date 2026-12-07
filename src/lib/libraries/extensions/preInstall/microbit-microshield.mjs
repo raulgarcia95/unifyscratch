@@ -95,7 +95,7 @@ class MicroShield {
         this.pins = {};
         this.watched = {};
         this.sonar = '';
-        // Shared with the "Sensores y actuadores" extension: same board, one link.
+        // Shared with the "Kit de sensores" extension: same board, one link.
         this.transport = getShieldLink(runtime);
         this.transport.addLineListener(line => {
             const sensors = parseSensors(line);

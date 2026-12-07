@@ -10,6 +10,10 @@ import {
     G, blockClass as Ed1, bothMotorPhases, buildChunks, decodeSensors, singleMotorPhases
 } from '../../src/lib/libraries/extensions/preInstall/ed1-board.mjs';
 
+import {buildKitChunks} from '../../src/lib/libraries/extensions/preInstall/microblocks-kit.mjs';
+
+// The ED1 also stores the sensor kit helpers.
+const KIT_CHUNKS = Object.keys(buildKitChunks()).length;
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 const int32Bytes = n => [n & 0xFF, (n >> 8) & 0xFF, (n >> 16) & 0xFF, (n >>> 24) & 0xFF];
@@ -188,7 +192,7 @@ test('ED1 connects to MicroBlocks, installs chunks once and runs blocks', async 
     await withSerial(board, async () => {
         await ed1.connect();
         assert.equal(ed1.isConnected(), true);
-        assert.equal(board.writesOfChunks, 7);
+        assert.equal(board.writesOfChunks, 7 + KIT_CHUNKS);
         assert.equal(board.stopAlls, 1);
         assert.equal(board.started.at(-1).id, 230); // expander set-up
 
@@ -223,7 +227,7 @@ test('ED1 connects to MicroBlocks, installs chunks once and runs blocks', async 
         await ed1.disconnect();
         assert.equal(ed1.isConnected(), false);
         await ed1.connect();
-        assert.equal(board.writesOfChunks, 7);
+        assert.equal(board.writesOfChunks, 7 + KIT_CHUNKS);
         await ed1.disconnect();
     });
 });

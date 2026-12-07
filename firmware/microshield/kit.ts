@@ -13,6 +13,7 @@
 //   X id OC              OLED SSD1306 (0x3C) init + clear       -> X id 0
 //   X id OT row col text OLED text at row 0..7, column 0..20    -> X id 0
 //   X id OL row col text the same, then blank the rest of the row
+//   X id MB              micro:bit sensors             -> X id temp light ax ay az
 // Values are integers; "E" means the device did not answer.
 
 const KIT_FONT = hex`000000000000005f00000007000700147f147f14242a7f2a12231308646236495522500004030000001c2241000041221c0014083e081408083e080800503000000808080808006060000020100804023e5149453e00427f400042615149462141454b311814127f1027454545393c4a49493001710905033649494936064949291e003636000000563600000814224100141414141400412214080201510906324979413e7e0909097e7f494949363e414141227f4141221c7f494949417f090909013e4149497a7f0808087f00417f41002040413f017f081422417f404040407f020c027f7f0408107f3e4141413e7f090909063e4151215e7f09192946464949493101017f01013f4040403f1f2040201f3f4038403f631408146303047804036151494543007f41410002040810200041417f0004020102044040404040000102040020545454787f484444383844444420384444487f3854545418087e0901020c5252523e7f0804047800447d40002040443d007f1028440000417f40007c041804787c0804047838444444387c14141408081414187c7c080404084854545420043f4440203c4040207c1c2040201c3c4030403c44281028440c5050503c4464544c44000836410000007f0000004136080008040810080609090600`
@@ -351,6 +352,12 @@ function kitHandle(rest: string) {
         if (!freePin(a) || a > 2) return kitReply(id, "E")
         unwatch(a)
         kitReply(id, "" + pins.analogReadPin(analogPinOf(a)))
+    }
+    else if (op == "MB") {
+        // micro:bit's own sensors: temperature (°C), light (0-255), acceleration (mg)
+        kitReply(id, input.temperature() + " " + input.lightLevel() + " " +
+            input.acceleration(Dimension.X) + " " + input.acceleration(Dimension.Y) + " " +
+            input.acceleration(Dimension.Z))
     }
     else if (op == "US") kitReply(id, "" + kitDistance(a, b))
     else if (op == "DH") kitReply(id, dhtRead(a))
