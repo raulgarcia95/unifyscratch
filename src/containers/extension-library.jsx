@@ -207,8 +207,8 @@ const knownExtensionCards = {
             description: 'Use more micro:bit sensors, buttons and Bluetooth features.'
         },
         spikeessential: {name: 'LEGO SPIKE Essential', description: 'Control LEGO SPIKE Essential hubs and elements.'},
-        legoble: {name: 'LEGO BLE Device', description: 'Connect LEGO Bluetooth hubs and devices.'},
-        poweredup: {name: 'LEGO Powered UP', description: 'Control LEGO Powered UP motors and sensors.'},
+        legoble: {name: 'LEGO BLE Device', description: 'Connect to any LEGO Bluetooth BLE hub and send/receive raw data.'},
+        poweredup: {name: 'LEGO Powered UP', description: 'Experiment freely with the 88009 hub (Trains).'},
         legoremote: {name: 'LEGO Powered UP Remote', description: 'Use the LEGO remote control in projects.'},
         controlplus: {name: 'LEGO Technic CONTROL+', description: 'Control Technic CONTROL+ hubs and motors.'},
         duplotrain: {name: 'LEGO DUPLO Train', description: 'Control the DUPLO train from Scratch blocks.'},
@@ -241,8 +241,8 @@ const knownExtensionCards = {
             description: 'Usa más sensores, botones y funciones Bluetooth de micro:bit.'
         },
         spikeessential: {name: 'LEGO SPIKE Essential', description: 'Controla hubs y elementos de LEGO SPIKE Essential.'},
-        legoble: {name: 'LEGO BLE Device', description: 'Conecta hubs y dispositivos LEGO por Bluetooth.'},
-        poweredup: {name: 'LEGO Powered UP', description: 'Controla motores y sensores LEGO Powered UP.'},
+        legoble: {name: 'LEGO BLE Device', description: 'Conecta con cualquier hub LEGO Bluetooth BLE y envía/recibe datos en crudo.'},
+        poweredup: {name: 'LEGO Powered UP', description: 'Experimenta libremente con el hub 88009 (Trenes).'},
         legoremote: {name: 'LEGO Powered UP Remote', description: 'Usa el mando LEGO en tus proyectos.'},
         controlplus: {name: 'LEGO Technic CONTROL+', description: 'Controla hubs y motores Technic CONTROL+.'},
         duplotrain: {name: 'LEGO DUPLO Train', description: 'Controla el tren DUPLO desde bloques Scratch.'},
@@ -278,8 +278,8 @@ const knownExtensionCards = {
             description: 'Fes servir més sensors, botons i funcions Bluetooth de micro:bit.'
         },
         spikeessential: {name: 'LEGO SPIKE Essential', description: 'Controla hubs i elements de LEGO SPIKE Essential.'},
-        legoble: {name: 'LEGO BLE Device', description: 'Connecta hubs i dispositius LEGO per Bluetooth.'},
-        poweredup: {name: 'LEGO Powered UP', description: 'Controla motors i sensors LEGO Powered UP.'},
+        legoble: {name: 'LEGO BLE Device', description: 'Conecta a qualsevol hub LEGO bluetooth BLE i envia/rep dades en cru.'},
+        poweredup: {name: 'LEGO Powered UP', description: 'Experimenta lliurement amb el hub 88009 (Trens).'},
         legoremote: {name: 'LEGO Powered UP Remote', description: 'Fes servir el comandament LEGO als projectes.'},
         controlplus: {name: 'LEGO Technic CONTROL+', description: 'Controla hubs i motors Technic CONTROL+.'},
         duplotrain: {name: 'LEGO DUPLO Train', description: 'Controla el tren DUPLO des de blocs Scratch.'},
