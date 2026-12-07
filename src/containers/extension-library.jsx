@@ -403,7 +403,7 @@ const orderBoards = items => {
     return before.concat(boards, rest.slice(before.length));
 };
 
-// Robots announced but not usable yet: grey cards with «Properament», after Blue-Bot.
+// Robots announced but not usable yet: grey card with «Properament», after Blue-Bot.
 // They load nothing; they become real extensions once tested on the robots.
 const comingSoonTexts = {
     en: {soon: 'Coming soon', mtiny: 'Makeblock robot for the youngest.', taleBotPro: 'Matatalab floor robot.'},
@@ -422,7 +422,6 @@ const comingSoonTexts = {
 const comingSoonCards = locale => {
     const texts = comingSoonTexts[String(locale || 'en').split('-')[0]] || comingSoonTexts.en;
     return [
-        {id: 'mtiny', name: 'mTiny', collaborator: 'Makeblock'},
         {id: 'taleBotPro', name: 'Tale-Bot Pro', collaborator: 'Matatalab'}
     ].map(card => ({
         name: card.name,
