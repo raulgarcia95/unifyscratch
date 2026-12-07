@@ -403,6 +403,60 @@ const orderBoards = items => {
     return before.concat(boards, rest.slice(before.length));
 };
 
+// Robots announced but not usable yet: grey cards with «Properament», after Blue-Bot.
+// They load nothing; they become real extensions once tested on the robots.
+const comingSoonTexts = {
+    en: {soon: 'Coming soon', mtiny: 'Makeblock robot for the youngest.', taleBotPro: 'Matatalab floor robot.'},
+    es: {
+        soon: 'Próximamente',
+        mtiny: 'Robot de Makeblock para los más pequeños.',
+        taleBotPro: 'Robot de suelo de Matatalab.'
+    },
+    ca: {
+        soon: 'Properament',
+        mtiny: 'Robot de Makeblock per als més petits.',
+        taleBotPro: 'Robot de terra de Matatalab.'
+    }
+};
+
+const comingSoonCards = locale => {
+    const texts = comingSoonTexts[String(locale || 'en').split('-')[0]] || comingSoonTexts.en;
+    return [
+        {id: 'mtiny', name: 'mTiny', collaborator: 'Makeblock'},
+        {id: 'taleBotPro', name: 'Tale-Bot Pro', collaborator: 'Matatalab'}
+    ].map(card => ({
+        name: card.name,
+        extensionId: `${card.id}ComingSoon`,
+        iconURL: deviceIconURL(card.id),
+        rawURL: deviceIconURL(card.id),
+        description: texts[card.id],
+        collaborator: card.collaborator,
+        featured: true,
+        disabled: true,
+        comingSoon: texts.soon,
+        category: 'robots',
+        extraLinks: []
+    }));
+};
+
+// Proper names on the cards, whatever the source text says (user's spelling).
+const properNames = [
+    [/\bmicro:bit\b/g, 'Micro:bit'],
+    [/\bmicro:shield\b/gi, 'Micro:Shield'],
+    [/\bMicrobit More\b/g, 'Micro:bit More'],
+    [/\bESP32 PLUS\b/g, 'ESP32 Plus']
+];
+const fixProperNames = text => (typeof text === 'string' ?
+    properNames.reduce((out, [pattern, value]) => out.replace(pattern, value), text) :
+    text);
+
+const withComingSoon = (items, locale) => {
+    const at = items.findIndex(item => String(item.extensionId || '').toLowerCase() === 'bluebot');
+    const cards = comingSoonCards(locale);
+    if (at === -1) return items.concat(cards);
+    return items.slice(0, at + 1).concat(cards, items.slice(at + 1));
+};
+
 class ExtensionLibrary extends React.PureComponent {
     constructor (props) {
         super(props);
@@ -520,7 +574,8 @@ class ExtensionLibrary extends React.PureComponent {
         
     }
     render () {
-        const extensionLibraryThumbnailData = orderBoards(orderLego(extensionLibraryContent)).map(extension => ({
+        const ordered = orderBoards(orderLego(extensionLibraryContent));
+        const extensionLibraryThumbnailData = withComingSoon(ordered.map(extension => ({
             rawURL: extension.iconURL || extensionIcon,
             ...extension,
             ...(cardIconOverrides[knownExtensionCardKey(extension)] ? {
@@ -528,11 +583,13 @@ class ExtensionLibrary extends React.PureComponent {
                 rawURL: cardIconOverrides[knownExtensionCardKey(extension)]
             } : {}),
             category: categoryForExtension(extension),
-            name: localizeKnownExtensionCard(this.props.intl, extension, 'name', extension.name),
-            description: localizeKnownExtensionCard(this.props.intl, extension, 'description', extension.description),
+            name: fixProperNames(localizeKnownExtensionCard(this.props.intl, extension, 'name', extension.name)),
+            description: fixProperNames(
+                localizeKnownExtensionCard(this.props.intl, extension, 'description', extension.description)
+            ),
             // The card shows the same links as the extension's guide (one source).
             extraLinks: cardLinksFor(extension.extensionId, this.props.intl.locale, extension.helpLink)
-        }));
+        })), this.props.intl.locale);
         const visibleCategories = ['robots', 'boards', 'ai', 'other']
             .filter(category => extensionLibraryThumbnailData.some(item => item.category === category));
         return (

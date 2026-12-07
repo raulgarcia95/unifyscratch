@@ -227,6 +227,7 @@ class LibraryComponent extends React.Component {
         return (<LibraryItem
             bluetoothRequired={data.bluetoothRequired}
             collaborator={data.collaborator}
+            comingSoon={data.comingSoon}
             description={data.description}
             disabled={data.disabled}
             extensionId={data.extensionId}
