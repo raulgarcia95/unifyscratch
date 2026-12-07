@@ -364,7 +364,7 @@ test('every extension that needs preparation has a complete guide in three langu
         'edisonV3', 'ed1Board', 'keyestudioEsp32', 'microShield', 'wappstoBit', 'smartCutebot',
         'makeblockCodeyRocky', 'makeblockMbot2', 'microbitMore', 'spikeessential', 'legoble',
         'poweredup', 'legoremote', 'controlplus', 'duplotrain', 'legomario', 'legoluigi', 'legopeach',
-        'ev3', 'boost', 'wedo2', 'gdxfor', 'legoSpikePrime', 'blueBot'
+        'ev3', 'boost', 'wedo2', 'gdxfor', 'legoSpikePrime', 'blueBot', 'arduinoUno'
     ];
     // Extensions that send data outside the browser show a privacy notice instead.
     const privacy = ['chatgpt2scratch', 'gai', 'speech2scratch'];

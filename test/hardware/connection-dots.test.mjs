@@ -156,7 +156,7 @@ test('own robot and board extensions get a connection dot', async () => {
     const modules = [
         'makeblock-mbot2.mjs', 'makeblock-codey-rocky.mjs', 'microbit-cutebot.mjs',
         'microbit-wappsto.mjs', 'microbit-microshield.mjs', 'microbit-sensor-kit.mjs',
-        'dash-robot.mjs', 'ed1-board.mjs', 'keyestudio-esp32.mjs', 'edison-v3.mjs', 'lego-spike-prime.mjs',
+        'dash-robot.mjs', 'ed1-board.mjs', 'keyestudio-esp32.mjs', 'arduino-uno.mjs', 'edison-v3.mjs', 'lego-spike-prime.mjs',
         'bluebot.mjs', 'unifiscratch-extra-hardware.mjs'
     ];
     const withDot = [];
@@ -168,7 +168,7 @@ test('own robot and board extensions get a connection dot', async () => {
         }
     }
     assert.deepEqual(withDot.sort(), [
-        'blueBot', 'dashRobot', 'ed1Board', 'edisonV3', 'keyestudioEsp32', 'legoSpikePrime',
+        'arduinoUno', 'blueBot', 'dashRobot', 'ed1Board', 'edisonV3', 'keyestudioEsp32', 'legoSpikePrime',
         'makeblockCodeyRocky', 'makeblockMbot2', 'microShield', 'microbitSensorKit', 'smartCutebot', 'wappstoBit'
     ]);
 });

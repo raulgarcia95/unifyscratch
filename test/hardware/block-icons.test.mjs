@@ -16,6 +16,7 @@ const modules = [
     'dash-robot.mjs',
     'ed1-board.mjs',
     'keyestudio-esp32.mjs',
+    'arduino-uno.mjs',
     'face-sensing.mjs',
     'edison-v3.mjs',
     'lego-spike-prime.mjs',
@@ -51,5 +52,5 @@ test('own extensions give the palette a category and block icon', async () => {
             checked.push(entry.extensionId);
         }
     }
-    assert.equal(checked.length, 13, checked.join(', '));
+    assert.equal(checked.length, 14, checked.join(', '));
 });
