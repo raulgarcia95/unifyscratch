@@ -3,6 +3,9 @@
 // centred on the same light-blue 480x360 card so the library looks uniform.
 // Generated file: WebP images inlined as data URIs so the extension modules stay
 // importable from Node (hardware tests) without a bundler.
+// kitSensores, ed1, keyestudioEsp32 and arduinoUno (2026-12-07) add the sensor
+// kit picture next to the board; arduinoUno's board is the card drawing of
+// yokobond's xcx-arduino (see THIRD_PARTY_NOTICES.md).
 /* eslint-disable max-len */
 
 const DEVICE_PHOTOS = {
