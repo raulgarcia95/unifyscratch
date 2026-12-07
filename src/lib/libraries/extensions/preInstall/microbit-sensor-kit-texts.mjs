@@ -3,7 +3,7 @@
 // Keys become unifiscratch.extensions.sensorKit.<key>.
 export const sensorKitTexts = {
     name: ['Kit de sensors + Micro:Bit + Micro:Shield', 'Kit de sensors + Micro:Bit + Micro:Shield', 'Kit de sensors + Micro:Bit + Micro:Shield'],
-    description: ['micro:bit + micro:shield + XTEC sensor kit, by Bluetooth or USB.', 'micro:bit + micro:shield + kit de sensores del XTEC, por Bluetooth o USB.', 'micro:bit + micro:shield + kit de sensors de l’XTEC, per Bluetooth o USB.'],
+    description: ['micro:bit + micro:shield + sensor kit, by Bluetooth or USB.', 'micro:bit + micro:shield + kit de sensores, por Bluetooth o USB.', 'micro:bit + micro:shield + kit de sensors, per Bluetooth o USB.'],
     showHelp: ['how to connect the micro:bit (help)', 'cómo conectar la micro:bit (ayuda)', 'com connectar la micro:bit (ajuda)'],
     connectBluetooth: ['connect micro:bit by Bluetooth', 'conectar micro:bit por Bluetooth', 'connecta la micro:bit per Bluetooth'],
     connectUsb: ['connect micro:bit by USB', 'conectar micro:bit por USB', 'connecta la micro:bit per USB'],

@@ -383,8 +383,8 @@ const localizeKnownExtensionCard = (intl, extension, field, fallback) => {
 
 // Boards come first in this order (user's choice, 2026-12-07); the rest keep theirs.
 const boardCardOrder = [
-    'xcxarduino', 'arduinouno', 'keyestudioesp32', 'ed1board', 'microbitmore', 'microshield', 'wappstobit',
-    'microbitsensorkit'
+    'xcxarduino', 'arduinouno', 'keyestudioesp32', 'ed1board', 'microbitsensorkit', 'microbitmore',
+    'microshield', 'wappstobit'
 ];
 
 const boardRank = extension => {
