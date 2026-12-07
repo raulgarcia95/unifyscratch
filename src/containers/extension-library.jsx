@@ -381,6 +381,28 @@ const localizeKnownExtensionCard = (intl, extension, field, fallback) => {
     return value || localize(intl, fallback);
 };
 
+// Boards come first in this order (user's choice, 2026-12-07); the rest keep theirs.
+const boardCardOrder = [
+    'xcxarduino', 'arduinouno', 'keyestudioesp32', 'ed1board', 'microbitmore', 'microshield', 'wappstobit',
+    'microbitsensorkit'
+];
+
+const boardRank = extension => {
+    const id = String(extension.extensionId || '').toLowerCase();
+    const key = knownExtensionCardKey(extension);
+    return boardCardOrder.indexOf(boardCardOrder.includes(key) ? key : id);
+};
+
+const orderBoards = items => {
+    const boards = items.filter(item => boardRank(item) !== -1)
+        .sort((a, b) => boardRank(a) - boardRank(b));
+    const first = items.findIndex(item => boardRank(item) !== -1);
+    if (first === -1) return items;
+    const rest = items.filter(item => boardRank(item) === -1);
+    const before = items.slice(0, first).filter(item => boardRank(item) === -1);
+    return before.concat(boards, rest.slice(before.length));
+};
+
 class ExtensionLibrary extends React.PureComponent {
     constructor (props) {
         super(props);
@@ -498,7 +520,7 @@ class ExtensionLibrary extends React.PureComponent {
         
     }
     render () {
-        const extensionLibraryThumbnailData = orderLego(extensionLibraryContent).map(extension => ({
+        const extensionLibraryThumbnailData = orderBoards(orderLego(extensionLibraryContent)).map(extension => ({
             rawURL: extension.iconURL || extensionIcon,
             ...extension,
             ...(cardIconOverrides[knownExtensionCardKey(extension)] ? {

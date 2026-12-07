@@ -258,7 +258,7 @@ const newExtensionTexts = {
     'dashRobot.sound.beep': ['beep', 'pitido', 'xiulet'],
     'ed1Board.description': ['Citilab ED1 by USB with its MicroBlocks firmware, with the sensor kit.', 'Citilab ED1 por USB con su firmware MicroBlocks, con el kit de sensores.', 'Citilab ED1 per USB amb el seu firmware MicroBlocks, amb el kit de sensors.'],
     'ed1Board.irOnBoard': ['board receiver', 'receptor de la placa', 'receptor de la placa'],
-    'arduinoUno.description': ['Arduino UNO by USB with its own program (loaded from here), with the sensor kit.', 'Arduino UNO por USB con su propio programa (se carga desde aquí), con el kit de sensores.', 'Arduino UNO per USB amb el seu propi programa (es carrega des d’aquí), amb el kit de sensors.'],
+    'arduinoUno.description': ['Control Arduino UNO by USB and experiment with sensors and actuators (it uses its own program).', 'Controla Arduino UNO por USB y experimenta con sensores y actuadores (usa su propio programa).', 'Controla Arduino UNO per USB i experimenta amb sensors i actuadors (fa servir el seu propi programa).'],
     'arduinoUno.showHelp': ['how to connect Arduino UNO (help)', 'cómo conectar Arduino UNO (ayuda)', 'com connectar Arduino UNO (ajuda)'],
     'arduinoUno.upload': ['load the Unifyscratch program into the board', 'cargar el programa de Unifyscratch en la placa', 'carrega el programa d’Unifyscratch a la placa'],
     'arduinoUno.connect': ['connect Arduino UNO by USB', 'conectar Arduino UNO por USB', 'connecta Arduino UNO per USB'],
@@ -455,7 +455,7 @@ const unifiscratchMessages = {
         'unifiscratch.extensions.codey.lightLevel': 'light level',
         'unifiscratch.extensions.codey.loudness': 'loudness',
         'unifiscratch.extensions.codey.dial': 'gear potentiometer',
-        'unifiscratch.extensions.arduinoUno.description': 'Arduino UNO by USB with its own program (loaded from here), with the sensor kit.',
+        'unifiscratch.extensions.arduinoUno.description': 'Control Arduino UNO by USB and experiment with sensors and actuators (it uses its own program).',
         'unifiscratch.extensions.wappstoBit.description': 'micro:bit on Wappsto:bit by Bluetooth or USB: Wappsto cloud data, sensors, LED display and the sensor kit on P0-P2.',
         ...newExtensionMessages('en')
     },
@@ -533,7 +533,7 @@ const unifiscratchMessages = {
         'unifiscratch.extensions.codey.lightLevel': 'nivel de luz',
         'unifiscratch.extensions.codey.loudness': 'volumen del sonido',
         'unifiscratch.extensions.codey.dial': 'potenciómetro',
-        'unifiscratch.extensions.arduinoUno.description': 'Arduino UNO por USB con su propio programa (se carga desde aquí), con el kit de sensores.',
+        'unifiscratch.extensions.arduinoUno.description': 'Controla Arduino UNO por USB y experimenta con sensores y actuadores (usa su propio programa).',
         'unifiscratch.extensions.wappstoBit.description': 'micro:bit en Wappsto:bit por Bluetooth o USB: datos de la nube Wappsto, sensores, pantalla LED y kit de sensores en P0-P2.',
         ...newExtensionMessages('es')
     },
@@ -611,7 +611,7 @@ const unifiscratchMessages = {
         'unifiscratch.extensions.codey.lightLevel': 'nivell de llum',
         'unifiscratch.extensions.codey.loudness': 'volum del so',
         'unifiscratch.extensions.codey.dial': 'potenciòmetre',
-        'unifiscratch.extensions.arduinoUno.description': 'Arduino UNO per USB amb el seu propi programa (es carrega des d’aquí), amb el kit de sensors.',
+        'unifiscratch.extensions.arduinoUno.description': 'Controla Arduino UNO per USB i experimenta amb sensors i actuadors (fa servir el seu propi programa).',
         'unifiscratch.extensions.wappstoBit.description': 'micro:bit a Wappsto:bit per Bluetooth o USB: dades del núvol Wappsto, sensors, pantalla LED i kit de sensors a P0-P2.',
         ...newExtensionMessages('ca')
     }

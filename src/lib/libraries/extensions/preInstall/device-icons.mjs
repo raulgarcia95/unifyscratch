@@ -6,29 +6,6 @@
 import {DEVICE_PHOTOS} from './device-photos.mjs';
 
 const ICONS = {
-    arduinoUno: `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240">
-<defs><radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#FFF8E7"/><stop offset="1" stop-color="#FFE2B0"/></radialGradient></defs>
-<rect width="320" height="240" rx="24" fill="url(#bg)"/>
-<ellipse cx="160" cy="212" rx="124" ry="13" fill="#1F2937" opacity=".14"/>
-<g transform="translate(160 120) rotate(-6) translate(-160 -120)">
-<g stroke="#1F2937" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
- <path d="M60 50H262L274 62V178L262 190H60Z" fill="#0E8A93"/>
- <rect x="34" y="66" width="50" height="40" rx="4" fill="#C7CCD3"/>
- <rect x="38" y="136" width="44" height="34" rx="5" fill="#2B2F36"/>
- <rect x="108" y="56" width="156" height="18" rx="3" fill="#2B2F36"/>
- <rect x="128" y="166" width="136" height="18" rx="3" fill="#2B2F36"/>
- <rect x="142" y="126" width="110" height="32" rx="3" fill="#22262D"/>
-</g>
-<rect x="112" y="62" width="7" height="7" fill="#1F2937"/><rect x="122" y="62" width="7" height="7" fill="#1F2937"/><rect x="132" y="62" width="7" height="7" fill="#1F2937"/><rect x="142" y="62" width="7" height="7" fill="#1F2937"/><rect x="152" y="62" width="7" height="7" fill="#1F2937"/><rect x="162" y="62" width="7" height="7" fill="#1F2937"/><rect x="172" y="62" width="7" height="7" fill="#1F2937"/><rect x="182" y="62" width="7" height="7" fill="#1F2937"/><rect x="192" y="62" width="7" height="7" fill="#1F2937"/><rect x="202" y="62" width="7" height="7" fill="#1F2937"/><rect x="212" y="62" width="7" height="7" fill="#1F2937"/><rect x="222" y="62" width="7" height="7" fill="#1F2937"/><rect x="232" y="62" width="7" height="7" fill="#1F2937"/><rect x="242" y="62" width="7" height="7" fill="#1F2937"/><rect x="252" y="62" width="7" height="7" fill="#1F2937"/><rect x="132" y="171" width="7" height="7" fill="#1F2937"/><rect x="142" y="171" width="7" height="7" fill="#1F2937"/><rect x="152" y="171" width="7" height="7" fill="#1F2937"/><rect x="162" y="171" width="7" height="7" fill="#1F2937"/><rect x="172" y="171" width="7" height="7" fill="#1F2937"/><rect x="182" y="171" width="7" height="7" fill="#1F2937"/><rect x="192" y="171" width="7" height="7" fill="#1F2937"/><rect x="202" y="171" width="7" height="7" fill="#1F2937"/><rect x="212" y="171" width="7" height="7" fill="#1F2937"/><rect x="222" y="171" width="7" height="7" fill="#1F2937"/><rect x="232" y="171" width="7" height="7" fill="#1F2937"/><rect x="242" y="171" width="7" height="7" fill="#1F2937"/><rect x="252" y="171" width="7" height="7" fill="#1F2937"/><path d="M150 128v-6M150 156v6" stroke="#9CA3AF" stroke-width="3"/><path d="M162 128v-6M162 156v6" stroke="#9CA3AF" stroke-width="3"/><path d="M174 128v-6M174 156v6" stroke="#9CA3AF" stroke-width="3"/><path d="M186 128v-6M186 156v6" stroke="#9CA3AF" stroke-width="3"/><path d="M198 128v-6M198 156v6" stroke="#9CA3AF" stroke-width="3"/><path d="M210 128v-6M210 156v6" stroke="#9CA3AF" stroke-width="3"/><path d="M222 128v-6M222 156v6" stroke="#9CA3AF" stroke-width="3"/><path d="M234 128v-6M234 156v6" stroke="#9CA3AF" stroke-width="3"/>
-<circle cx="150" cy="142" r="3" fill="#6B7280"/>
-<rect x="96" y="92" width="22" height="14" rx="2" fill="#D1D5DB" stroke="#1F2937" stroke-width="2.5"/>
-<circle cx="107" cy="99" r="3.5" fill="#EF4444"/>
-<rect x="128" y="96" width="9" height="6" rx="1" fill="#F59E0B" stroke="#1F2937" stroke-width="1.5"/><rect x="128" y="106" width="9" height="6" rx="1" fill="#22C55E" stroke="#1F2937" stroke-width="1.5"/>
-<rect x="186" y="90" width="34" height="18" rx="9" fill="#E5E7EB" stroke="#1F2937" stroke-width="2.5"/>
-<path d="M44 78H74M44 86H74M44 94H74" stroke="#9CA3AF" stroke-width="3"/>
-<path d="M70 58H120" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="0.35"/>
-</g>
-</svg>`,
     microshield: `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240">
 <defs><radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#FFF8E7"/><stop offset="1" stop-color="#FFE2B0"/></radialGradient></defs>
 <rect width="320" height="240" rx="24" fill="url(#bg)"/>
