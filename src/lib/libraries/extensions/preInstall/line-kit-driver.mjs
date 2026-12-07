@@ -1,9 +1,9 @@
 // Sensor kit driver for micro:bit firmwares that take kit orders as text
 // lines: "<prefix> id OP args" -> "<prefix> id values" (Wappsto:bit uses "Q",
-// see firmware/wappsto-bit/kit.ts). Gives the interface kit-core.mjs expects.
+// see firmware/wappsto-bit/kit.ts and firmware/arduino-uno). Gives the interface kit-core.mjs expects.
 import {tr} from './runtime-texts.mjs';
 
-export const lineKitDriver = (transport, {prefix = 'Q', vref = 3300} = {}) => {
+export const lineKitDriver = (transport, {prefix = 'Q', vref = 3300, i2c = false} = {}) => {
     let nextId = 1;
     const strips = new Map();
     const ask = async (op, what) => {
@@ -24,8 +24,8 @@ export const lineKitDriver = (transport, {prefix = 'Q', vref = 3300} = {}) => {
         async analogRead (pin) {
             return (await ask(`AR ${pin}`, 'analog'))[0] || 0;
         },
-        async digitalRead (pin) {
-            return (await ask(`DR ${pin}`, 'digital'))[0] === 1 ? 1 : 0;
+        async digitalRead (pin, pullup = false) {
+            return (await ask(`${pullup ? 'DP' : 'DR'} ${pin}`, 'digital'))[0] === 1 ? 1 : 0;
         },
         async digitalWrite (pin, on) {
             await ask(`DW ${pin} ${on ? 1 : 0}`, 'pin');
@@ -35,6 +35,9 @@ export const lineKitDriver = (transport, {prefix = 'Q', vref = 3300} = {}) => {
         },
         async servo (pin, angle) {
             await ask(`SV ${pin} ${Math.round(angle)}`, 'servo');
+        },
+        async servoOff (pin) {
+            await ask(`SX ${pin}`, 'servo');
         },
         async tone (pin, freq, ms) {
             const epoch = transport.epoch;
@@ -67,6 +70,15 @@ export const lineKitDriver = (transport, {prefix = 'Q', vref = 3300} = {}) => {
             if (index > size) return;
             await ask(`LS ${pin} ${count > 0 ? size : 0} ${index > 0 ? index : 0} ${r} ${g} ${b}`, 'LED');
         },
+        i2c: i2c ? {
+            maxWrite: 32,
+            async write (addr, bytes) {
+                await ask(`I2W ${addr} ${Array.from(bytes).join(' ')}`, 'I2C');
+            },
+            read (addr, reg, length) {
+                return ask(`I2R ${addr} ${reg} ${length}`, 'I2C');
+            }
+        } : null,
         reset () {
             strips.clear();
         }

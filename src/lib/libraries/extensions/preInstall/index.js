@@ -13,6 +13,7 @@ const importModules = [
     import('./dash-robot.mjs'),
     import('./ed1-board.mjs'),
     import('./keyestudio-esp32.mjs'),
+    import('./arduino-uno.mjs'),
     import('./face-sensing.mjs'),
     import('./edison-v3.mjs'),
     import('./lego-spike-prime.mjs'),

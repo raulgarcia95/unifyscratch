@@ -29,6 +29,11 @@ def encode(im):
 keys=['mbot2','codeyRocky','cutebot','wappstoBit','microshield','kitSensores','dash','ed1','edisonV3','spikePrime','blueBot','keyestudioEsp32']
 res={}
 for k in keys: res[k]=square(cut(Image.open(io.BytesIO(base64.b64decode(PHOTOS[k])))))
+# Devices drawn as SVG (device-icons.mjs) have a transparent PNG render in
+# scripts/block-icon-sources/<key>.png.
+SRC=os.path.join(ROOT,'scripts/block-icon-sources')
+for f in sorted(os.listdir(SRC)):
+    if f.endswith('.png'): res[f[:-4]]=square(Image.open(os.path.join(SRC,f)).convert('RGBA'))
 fs=Image.open(os.path.join(ROOT,'src/lib/libraries/extensions/ai-images/faceSensing.png')).convert('RGBA'); res['faceSensing']=square(fs)
 lines=['// Unifyscratch block/category icons: small square cut-outs of the device',
 '// pictures (device-photos.mjs), shown before each block and in the block',

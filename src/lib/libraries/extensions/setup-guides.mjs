@@ -188,6 +188,28 @@ const guides = {
         ],
         note: LAST_ERROR
     },
+    arduinoUno: {
+        name: 'Arduino UNO',
+        warning: ['Loading the Unifyscratch program replaces the program the board had (for example StandardFirmata). You can load another one later with the Arduino IDE.', 'Al cargar el programa de Unifyscratch se sustituye el programa que tuviera la placa (por ejemplo StandardFirmata). Más adelante puedes cargar otro con el IDE de Arduino.', 'En carregar el programa d’Unifyscratch se substitueix el programa que tingués la placa (per exemple StandardFirmata). Més endavant en pots carregar un altre amb l’IDE d’Arduino.'],
+        intro: ['The board needs the Unifyscratch program. It is loaded from the editor itself with one button, without installing anything.', 'La placa necesita el programa de Unifyscratch. Se carga desde el propio editor con un botón, sin instalar nada.', 'La placa necessita el programa d’Unifyscratch. Es carrega des del mateix editor amb un botó, sense instal·lar res.'],
+        actions: [{type: 'link', href: 'https://docs.arduino.cc/hardware/uno-rev3/', label: ['Arduino UNO documentation', 'Documentación de Arduino UNO', 'Documentació d’Arduino UNO']}],
+        sections: [
+            {title: FIRST_TIME,
+                steps: [
+                    ['Connect the Arduino UNO by USB and close other programs that use it (Arduino IDE, serial monitor).', 'Conecta la Arduino UNO por USB y cierra otros programas que la usen (IDE de Arduino, monitor serie).', 'Connecta l’Arduino UNO per USB i tanca altres programes que la facin servir (IDE d’Arduino, monitor sèrie).'],
+                    ['Press «load the Unifyscratch program into the board» and choose the port of the board (it may be called «Arduino Uno», «USB-SERIAL CH340» or similar). It takes about 10 seconds and then connects by itself.', 'Pulsa «cargar el programa de Unifyscratch en la placa» y elige el puerto de la placa (puede llamarse «Arduino Uno», «USB-SERIAL CH340» o parecido). Tarda unos 10 segundos y después se conecta sola.', 'Prem «carrega el programa d’Unifyscratch a la placa» i tria el port de la placa (es pot dir «Arduino Uno», «USB-SERIAL CH340» o semblant). Triga uns 10 segons i després es connecta sola.'],
+                    ['If the port does not appear on a clone board, install its USB driver (CH340).', 'Si en una placa compatible no aparece el puerto, instala su controlador USB (CH340).', 'Si en una placa compatible no apareix el port, instal·la’n el controlador USB (CH340).']
+                ]},
+            {title: EVERY_TIME,
+                steps: [
+                    CHROME_USB,
+                    connectBlock('connect Arduino UNO by USB', 'conectar Arduino UNO por USB', 'connecta Arduino UNO per USB'),
+                    ['Sensor kit: modules on D2-D13 and A0-A3 (analog sensors on A0-A5); I2C modules (OLED, gyroscope, CO2, barometer) on SDA A4 and SCL A5. PWM on D3, D5, D6, D9, D10 and D11. While a servo is on, D9 and D10 have no PWM; while a tone plays, D3 and D11 have no PWM.', 'Kit de sensores: módulos en D2-D13 y A0-A3 (sensores analógicos en A0-A5); módulos I2C (OLED, giroscopio, CO2, barómetro) en SDA A4 y SCL A5. PWM en D3, D5, D6, D9, D10 y D11. Mientras haya un servo encendido, D9 y D10 no tienen PWM; mientras suena un tono, D3 y D11 no tienen PWM.', 'Kit de sensors: mòduls a D2-D13 i A0-A3 (sensors analògics a A0-A5); mòduls I2C (OLED, giroscopi, CO2, baròmetre) a SDA A4 i SCL A5. PWM a D3, D5, D6, D9, D10 i D11. Mentre hi hagi un servo engegat, D9 i D10 no tenen PWM; mentre sona un to, D3 i D11 no tenen PWM.'],
+                    ['The red flag and closing the editor switch off the outputs.', 'La bandera roja y cerrar el editor apagan las salidas.', 'La bandera vermella i tancar l’editor apaguen les sortides.']
+                ]}
+        ],
+        note: LAST_ERROR
+    },
     keyestudioEsp32: {
         name: 'Keyestudio ESP32',
         intro: ['The Keyestudio ESP32 PLUS works with the MicroBlocks firmware, the same one as the ED1. You load it once, from the browser, without installing anything.', 'La Keyestudio ESP32 PLUS funciona con el firmware MicroBlocks, el mismo de la ED1. Se carga una sola vez, desde el navegador, sin instalar nada.', 'La Keyestudio ESP32 PLUS funciona amb el firmware MicroBlocks, el mateix de l’ED1. Es carrega una sola vegada, des del navegador, sense instal·lar res.'],

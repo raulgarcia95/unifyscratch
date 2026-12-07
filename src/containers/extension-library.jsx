@@ -200,7 +200,7 @@ const knownExtensionCards = {
         handpose2scratch: {name: 'HandPose2Scratch', description: 'Detect hand poses from the camera.'},
         facemesh2scratch: {name: 'FaceMesh2Scratch', description: 'Detect face landmarks from the camera.'},
         chatgpt2scratch: {name: 'ChatGPT2Scratch', description: 'Use ChatGPT from Scratch blocks.'},
-        xcxarduino: {name: 'Arduino UNO', description: 'Control Arduino UNO with the public Arduino extension.'},
+        xcxarduino: {name: 'Arduino (original)', description: 'Control Arduino UNO with StandardFirmata and the public Arduino extension.'},
         facesensing: {name: 'Face Sensing', description: 'AI card for face sensing integration.'},
         microbitmore: {
             name: 'Microbit More',
@@ -234,7 +234,7 @@ const knownExtensionCards = {
         handpose2scratch: {name: 'HandPose2Scratch', description: 'Detecta posturas de la mano con la cámara.'},
         facemesh2scratch: {name: 'FaceMesh2Scratch', description: 'Detecta puntos de referencia de la cara.'},
         chatgpt2scratch: {name: 'ChatGPT2Scratch', description: 'Usa ChatGPT desde bloques de Scratch.'},
-        xcxarduino: {name: 'Arduino UNO', description: 'Controla Arduino UNO con la extensión pública de Arduino.'},
+        xcxarduino: {name: 'Arduino (original)', description: 'Controla Arduino UNO con StandardFirmata y la extensión pública de Arduino.'},
         facesensing: {name: 'Face Sensing', description: 'Tarjeta IA para integrar detección de caras.'},
         microbitmore: {
             name: 'Microbit More',
@@ -271,7 +271,7 @@ const knownExtensionCards = {
         handpose2scratch: {name: 'HandPose2Scratch', description: 'Detecta postures de la mà amb la càmera.'},
         facemesh2scratch: {name: 'FaceMesh2Scratch', description: 'Detecta punts de referència de la cara.'},
         chatgpt2scratch: {name: 'ChatGPT2Scratch', description: 'Fes servir ChatGPT des de blocs de Scratch.'},
-        xcxarduino: {name: 'Arduino UNO', description: 'Controla Arduino UNO amb l’extensió pública d’Arduino.'},
+        xcxarduino: {name: 'Arduino (original)', description: 'Controla Arduino UNO amb StandardFirmata i l’extensió pública d’Arduino.'},
         facesensing: {name: 'Face Sensing', description: 'Targeta IA per integrar detecció de cares.'},
         microbitmore: {
             name: 'Microbit More',
@@ -317,7 +317,8 @@ const knownExtensionCardKey = extension => {
     if (id.includes('ml2scratch') || url.includes('ml2scratch')) return 'ml2scratch';
     if (id.includes('posenet') || url.includes('posenet2scratch')) return 'posenet2scratch';
     if (id === 'speech2scratch' || url.includes('speech2scratch')) return 'speech2scratch';
-    if (id.includes('arduino') || url.includes('xcx-arduino') || name.includes('arduino')) return 'xcxarduino';
+    // Our own «Arduino UNO» (id arduinoUno) keeps its own name; this is yokobond's.
+    if (id !== 'arduinouno' && (id.includes('arduino') || url.includes('xcx-arduino') || name.includes('arduino'))) return 'xcxarduino';
     if (id.includes('facesensing') || name.includes('face sensing')) return 'facesensing';
     return null;
 };

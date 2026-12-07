@@ -19,6 +19,8 @@ const cancelled = () => new Error(tr('Operation cancelled because the device was
 export class MicrobitUartTransport {
     constructor (label, {
         hello = '?', expect = 'CB', stop = 'S', timeout = 3000, onLine = null,
+        usbFilters = [{usbVendorId: MICROBIT_USB_VENDOR}], helloTries = 1,
+        cableLost = () => tr('The micro:bit USB cable has been disconnected.', 'El cable USB de la micro:bit se ha desconectado.', 'El cable USB de la micro:bit s’ha desconnectat.'),
         noReply = () => tr('The micro:bit does not answer: load the Unifyscratch firmware for Cutebot (see the guide).', 'La micro:bit no responde: carga el firmware de Unifyscratch para Cutebot (ver la guía).', 'La micro:bit no respon: carrega el firmware d’Unifyscratch per a Cutebot (mira la guia).'),
         notConnected = () => tr('Connect the Cutebot (Bluetooth or USB) before using the blocks.', 'Conecta el Cutebot (Bluetooth o USB) antes de usar los bloques.', 'Connecta el Cutebot (Bluetooth o USB) abans de fer servir els blocs.')
     } = {}) {
@@ -30,6 +32,9 @@ export class MicrobitUartTransport {
         this.stopLine = stop;
         this.timeout = timeout;
         this.onLine = onLine;
+        this.usbFilters = usbFilters;
+        this.helloTries = helloTries;
+        this.cableLost = cableLost;
         this.kind = null; // 'ble' | 'usb'
         this.ready = false;
         this.epoch = 0;
@@ -78,12 +83,13 @@ export class MicrobitUartTransport {
         });
     }
 
-    connectUsb () {
+    // A port already chosen (for example right after loading a program) can be given.
+    connectUsb (chosenPort = null) {
         if (typeof navigator === 'undefined' || !navigator.serial) {
             return Promise.reject(new Error(tr('Web Serial is not available. Use Chrome or Edge on HTTPS or localhost.', 'Web Serial no está disponible. Usa Chrome o Edge en HTTPS o localhost.', 'Web Serial no està disponible. Fes servir Chrome o Edge en HTTPS o localhost.')));
         }
         return this.open('usb', async () => {
-            const port = await navigator.serial.requestPort({filters: [{usbVendorId: MICROBIT_USB_VENDOR}]});
+            const port = chosenPort || await navigator.serial.requestPort(this.usbFilters && this.usbFilters.length ? {filters: this.usbFilters} : {});
             await port.open({baudRate: 115200});
             this.port = port;
             if (!port.readable || !port.writable) throw new Error(tr('USB port not available.', 'Puerto USB no disponible.', 'Port USB no disponible.'));
@@ -105,7 +111,15 @@ export class MicrobitUartTransport {
         try {
             await setup();
             this.ready = true;
-            const reply = await this.request(this.hello, line => line.startsWith(this.expect));
+            // Boards that reset when the port opens (Arduino) need a few tries.
+            let reply;
+            for (let attempt = 1; !reply; attempt++) {
+                try {
+                    reply = await this.request(this.hello, line => line.startsWith(this.expect));
+                } catch (error) {
+                    if (!isTimeout(error) || attempt >= this.helloTries) throw error;
+                }
+            }
             this.version = reply;
             await this.sendNow(this.stopLine);
             this.keepalive = setInterval(() => {
@@ -131,7 +145,7 @@ export class MicrobitUartTransport {
                 if (done) break;
                 this.receive(decoder.decode(value, {stream: true}));
             }
-            if (this.reader === reader) this.lost(tr('The micro:bit USB cable has been disconnected.', 'El cable USB de la micro:bit se ha desconectado.', 'El cable USB de la micro:bit s’ha desconnectat.'));
+            if (this.reader === reader) this.lost(textOf(this.cableLost));
         } catch (error) {
             if (this.reader === reader) this.lost(`USB: ${error.message}`);
         } finally {
