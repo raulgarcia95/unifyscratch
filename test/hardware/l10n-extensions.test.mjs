@@ -28,7 +28,7 @@ const loadMessages = async () => {
 
 const modules = [
     'makeblock-codey-rocky', 'makeblock-mbot2', 'unifiscratch-extra-hardware', 'microbit-cutebot',
-    'microbit-wappsto', 'microbit-microshield', 'microbit-sensor-kit', 'dash-robot', 'ed1-board',
+    'microbit-wappsto', 'microbit-microshield', 'microbit-sensor-kit', 'dash-robot', 'ed1-board', 'keyestudio-esp32',
     'face-sensing', 'edison-v3', 'lego-spike-prime', 'bluebot'
 ];
 

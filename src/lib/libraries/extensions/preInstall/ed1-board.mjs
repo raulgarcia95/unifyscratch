@@ -23,6 +23,8 @@ import {actionButton} from './action-buttons.mjs';
 import {openSetupGuide} from '../setup-guides.mjs';
 import {tr, defaultText} from './runtime-texts.mjs';
 import {blockIconURL} from './block-icons.mjs';
+import {kitBlocks, kitMenus, withKit} from './kit-core.mjs';
+import {buildKitChunks, microBlocksKitDriver} from './microblocks-kit.mjs';
 
 const MAX_SECONDS = 5;
 const MAX_STEPS = 2400;
@@ -157,6 +159,22 @@ export const decodeSensors = list => {
     return values;
 };
 
+// Sensor kit on the ED1 (kit-core.mjs): its four digital ports (MicroBlocks
+// pins 1-4 = GPIO 12, 25, 32, 26), its four analog inputs (1-4 = GPIO 36-39)
+// and the I2C connector. The ED1 already has a screen, an accelerometer and a
+// speaker, so the OLED, gyroscope, buzzer and note blocks of the kit are left
+// out; its own IR receiver (GPIO 35) is the default for the remote.
+const ports = [1, 2, 3, 4];
+export const ED1_KIT_PINS = {
+    pins: ports.map(n => ({text: `D${n}`, value: String(n)})),
+    analogPins: ports.map(n => ({text: `A${n}`, value: String(n)})),
+    irPins: [{text: msg('ed1Board.irOnBoard', 'board receiver'), value: '35'}, ...ports.map(n => ({text: `D${n}`, value: String(n)}))]
+};
+const ED1_KIT = {
+    has: ['analog', 'digital', 'outputs', 'pwm', 'servo', 'sonar', 'dht', 'air', 'ir', 'irPins', 'irSend', 'strip'],
+    defaults: {digital: '1', analog: '1', pwm: '1', ir: '35', trig: '1', echo: '2', rgb: ['1', '2', '3'], stripCount: 30}
+};
+
 const id = 'ed1Board';
 const name = 'ED1';
 const icon = {title: 'ED1', body: 'CITILAB', kind: 'esp32', color1: '#7c3aed', color2: '#22c55e', color3: '#4c1d95'};
@@ -167,11 +185,18 @@ const blockClass = class Ed1Board {
         this.transport = new MicroBlocksTransport(name, {
             boardMatch: /ED1/i,
             boardHint: () => tr('a Citilab ED1', 'una Citilab ED1', 'una Citilab ED1'),
-            chunks: buildChunks(),
-            onReady: transport => transport.run('init'),
+            chunks: {...buildChunks(), ...buildKitChunks()},
+            onReady: transport => {
+                this.kitResetState();
+                this.kitDriver.reset();
+                return transport.run('init');
+            },
             stop: transport => transport.run('stop')
         });
         this.sensorCache = null;
+        this.kitPins = ED1_KIT_PINS;
+        this.kitDriver = microBlocksKitDriver(this.transport);
+        this.kitWait = seconds => this.transport.wait(seconds * 1000);
         bindSafetyEvents(runtime, this.transport);
     }
 
@@ -251,9 +276,12 @@ const blockClass = class Ed1Board {
                     text: t('tilt', 'tilt [AXIS]'),
                     arguments: {AXIS: {type: 'string', menu: 'axes', defaultValue: 'x'}}
                 },
-                {opcode: 'temperature', blockType: 'reporter', text: t('temperature', 'temperature (°C)')}
+                {opcode: 'temperature', blockType: 'reporter', text: t('temperature', 'temperature (°C)')},
+                '---',
+                ...kitBlocks(ED1_KIT)
             ],
             menus: {
+                ...kitMenus(ED1_KIT_PINS),
                 directions: {acceptReporters: true,
                     items: [
                         {text: t('forward', 'forward'), value: 'forward'},
@@ -391,6 +419,7 @@ const blockClass = class Ed1Board {
         throw new Error(tr('Running free Python code is disabled for this device.', 'La ejecución libre de Python está desactivada para este dispositivo.', 'L’execució lliure de Python està desactivada per a aquest dispositiu.'));
     }
 };
+withKit(blockClass);
 blockClass.EXTENSION_ID = id;
 
 const iconURL = deviceIconURL('ed1');
@@ -400,7 +429,7 @@ const entry = {
     collaborator: 'Citilab / Unifyscratch',
     iconURL,
     insetIconURL: iconURL,
-    description: msg('ed1Board.description', 'USB control for the Citilab ED1 with its MicroBlocks firmware.'),
+    description: msg('ed1Board.description', 'Citilab ED1 by USB with its MicroBlocks firmware, with the sensor kit.'),
     tags: ['device', 'hardware'],
     featured: true,
     disabled: false,

@@ -24,7 +24,7 @@ class Firmware {
             const line = this.partial.slice(0, index);
             this.partial = this.partial.slice(index + 1);
             this.lines.push(line);
-            if (line === '?') this.reply('MS2\n');
+            if (line === '?') this.reply('MS3\n');
             const x = /^X (\d+) (\w+)(.*)$/.exec(line);
             if (x) {
                 const answer = this.answers[`${x[2]}${x[3]}`.trim()];

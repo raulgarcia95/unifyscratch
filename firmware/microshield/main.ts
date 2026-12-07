@@ -4,7 +4,7 @@
 // from MakeAndLearn/pxt-microshield (MIT, Copyright (c) 2019 MakeAndLearn).
 //
 // Line protocol, identical over Bluetooth UART and USB serial (115200):
-//   ?                  -> replies "MS2" (MS2 = with the kit.ts orders)
+//   ?                  -> replies "MS3" (MS2 = with the kit.ts orders, MS3 = + micro:bit sensors)
 //   K                  keepalive (host sends every 500 ms)
 //   M n v t            DC motor n (1..4, 0 = all), speed v -100..100,
 //                      t ms (0 = until next order, max. 5000)
@@ -215,7 +215,7 @@ function handle(line: string) {
     const cmd = line.charAt(0)
     const rest = clean(line.substr(1))
     const n = rest.split(" ").map(s => parseInt(s))
-    if (cmd == "?") send("MS2")
+    if (cmd == "?") send("MS3")
     else if (cmd == "X") kitHandle(rest) // kit.ts: XTEC kit sensors
     else if (cmd == "K") { }
     else if (cmd == "M") {

@@ -55,10 +55,11 @@ el servicio en la nube de MakeCode. Así se generaron los .hex publicados
 (pxt-microbit 9.1.2, 26-11-2026).
 ## Kits de sensores del XTEC (`kit.ts`)
 
-El mismo firmware sirve a la extensión «Sensores y actuadores», con los sensores y
+El mismo firmware sirve a la extensión «Kit de sensores», con los sensores y
 actuadores de los kits de primaria y secundaria (básico y avanzado): DHT11,
 pantalla OLED SSD1306, giroscopio MPU6050, CO2 CCS811, barómetro BMP280 o
-BMP180, receptor y emisor de infrarrojos (NEC) y lecturas puntuales de pines.
+BMP180, receptor y emisor de infrarrojos (NEC) y lecturas puntuales de pines. La orden `X id MB` devuelve los sensores
+de la propia micro:bit: `temperatura luz ax ay az`. El firmware responde `MS3` a `?`.
 Código propio (MIT) a partir de las hojas de datos de cada chip.
 
 Con Bluetooth activado la micro:bit V1 va justa de memoria: si se cuelga al

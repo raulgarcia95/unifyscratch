@@ -1,9 +1,9 @@
 /* eslint-disable max-len */
-// Block texts of the "Sensores y actuadores" extension: [English, Spanish, Catalan].
+// Block texts of the "Kit de sensores" extension (also used by the boards, kit-core.mjs): [English, Spanish, Catalan].
 // Keys become unifiscratch.extensions.sensorKit.<key>.
 export const sensorKitTexts = {
-    name: ['Sensors and actuators', 'Sensores y actuadores', 'Sensors i actuadors'],
-    description: ['Sensors and actuators compatible with micro:bit, micro:shield, Arduino, ESP32, ED1…', 'Sensores y actuadores compatibles con micro:bit, micro:shield, Arduino, ESP32, ED1…', 'Sensors i actuadors compatibles amb micro:bit, micro:shield, Arduino, ESP32, ED1…'],
+    name: ['Sensor kit', 'Kit de sensores', 'Kit de sensors'],
+    description: ['micro:bit + micro:shield + XTEC sensor kit, by Bluetooth or USB.', 'micro:bit + micro:shield + kit de sensores del XTEC, por Bluetooth o USB.', 'micro:bit + micro:shield + kit de sensors de l’XTEC, per Bluetooth o USB.'],
     showHelp: ['how to connect the micro:bit (help)', 'cómo conectar la micro:bit (ayuda)', 'com connectar la micro:bit (ajuda)'],
     connectBluetooth: ['connect micro:bit by Bluetooth', 'conectar micro:bit por Bluetooth', 'connecta la micro:bit per Bluetooth'],
     connectUsb: ['connect micro:bit by USB', 'conectar micro:bit por USB', 'connecta la micro:bit per USB'],
@@ -58,5 +58,23 @@ export const sensorKitTexts = {
     oledNumber: ['OLED show number [NUMBER] at row [ROW]', 'OLED mostrar número [NUMBER] en fila [ROW]', 'OLED mostra el número [NUMBER] a la fila [ROW]'],
     servo: ['servo [SERVO] to [ANGLE] degrees', 'servo [SERVO] a [ANGLE] grados', 'servo [SERVO] a [ANGLE] graus'],
     motor: ['motor [MOTOR] speed [SPEED] %', 'motor [MOTOR] velocidad [SPEED] %', 'motor [MOTOR] velocitat [SPEED] %'],
-    stop: ['stop all motors', 'parar todos los motores', 'atura tots els motors']
+    stop: ['stop all motors', 'parar todos los motores', 'atura tots els motors'],
+    // micro:bit on the shield (needs the MS3 firmware for its sensors).
+    showMatrix: ['display [MATRIX]', 'mostrar [MATRIX]', 'mostra [MATRIX]'],
+    showText: ['display text [TEXT]', 'mostrar texto [TEXT]', 'mostra el text [TEXT]'],
+    clearDisplay: ['clear display', 'borrar pantalla', 'esborra la pantalla'],
+    buttonPressed: ['button [BUTTON] pressed?', '¿botón [BUTTON] pulsado?', 'botó [BUTTON] premut?'],
+    mbTemperature: ['micro:bit temperature (°C)', 'temperatura de la micro:bit (°C)', 'temperatura de la micro:bit (°C)'],
+    mbLight: ['micro:bit light level (%)', 'nivel de luz de la micro:bit (%)', 'nivell de llum de la micro:bit (%)'],
+    mbAccel: ['micro:bit acceleration [AXIS] (mg)', 'aceleración de la micro:bit [AXIS] (mg)', 'acceleració de la micro:bit [AXIS] (mg)'],
+    // micro:shield motors not in the first version of the kit.
+    servoOff: ['release servo [SERVO]', 'soltar servo [SERVO]', 'deixa anar el servo [SERVO]'],
+    motorTimed: ['motor [MOTOR] speed [SPEED] % for [SECONDS] s (max. 5)', 'motor [MOTOR] velocidad [SPEED] % durante [SECONDS] s (máx. 5)', 'motor [MOTOR] velocitat [SPEED] % durant [SECONDS] s (màx. 5)'],
+    motorStop: ['stop motor [MOTOR]', 'parar motor [MOTOR]', 'atura el motor [MOTOR]'],
+    stepper: ['stepper [STEPPER] turn [AMOUNT] [UNIT]', 'motor paso a paso [STEPPER] girar [AMOUNT] [UNIT]', 'motor pas a pas [STEPPER] gira [AMOUNT] [UNIT]'],
+    degrees: ['degrees', 'grados', 'graus'],
+    turns: ['turns', 'vueltas', 'voltes'],
+    // Shared with the boards (kit-core.mjs).
+    toneOnPin: ['play tone [FREQ] Hz for [SECONDS] s on [PIN]', 'tocar nota [FREQ] Hz durante [SECONDS] s en [PIN]', 'toca nota [FREQ] Hz durant [SECONDS] s a [PIN]'],
+    servoPin: ['servo on [PIN] to [ANGLE] degrees', 'servo en [PIN] a [ANGLE] grados', 'servo a [PIN] a [ANGLE] graus']
 };

@@ -36,12 +36,10 @@ const WAPPSTO_HEX_PATH = `static/extensions/wappsto-bit/${WAPPSTO_HEX_FILE}`;
 const WAPPSTO_SETUP_URL = 'https://www.youtube.com/watch?v=GCt_CLVkZNs';
 const MICROSHIELD_HEX_FILE = 'unifyscratch-microshield.hex';
 const MICROSHIELD_HEX_PATH = `static/extensions/microshield/${MICROSHIELD_HEX_FILE}`;
-const ESP32_FIRMWARE_URL = 'https://micropython.org/download/ESP32_GENERIC/';
-const ESP_FLASHER_URL = 'https://espressif.github.io/esptool-js/';
 const MICROBLOCKS_URL = 'https://microblocks.fun/run/microblocks.html';
 const MBLOCK_URL = 'https://mblock.cc/';
 const PYBRICKS_CODE_URL = 'https://code.pybricks.com/';
-const KEYESTUDIO_URL = 'https://docs.keyestudio.com/projects/KS0809/en/latest/docs/ESP32/Software_Tutorial.html';
+const KEYESTUDIO_URL = 'https://docs.keyestudio.com/projects/KS5016/en/latest/docs/';
 
 const FIRST_TIME = ['1. Prepare it (only the first time)', '1. Prepararlo (solo la primera vez)', '1. Preparar-lo (només la primera vegada)'];
 const EVERY_TIME = ['2. Use it in Unifyscratch (every time)', '2. Usarlo en Unifyscratch (cada vez)', '2. Fer-lo servir a Unifyscratch (cada vegada)'];
@@ -99,18 +97,6 @@ const webBluetoothGuide = (name, turnOn) => ({
 });
 const PRESS_HUB = ['Switch on the hub and press its button so that its light blinks.', 'Enciende el hub y pulsa su botón para que la luz parpadee.', 'Encén el hub i prem el botó perquè la llum parpellegi.'];
 const SWITCH_ON = ['Switch on the device and keep it close to the computer.', 'Enciende el dispositivo y mantenlo cerca del ordenador.', 'Encén el dispositiu i mantén-lo a prop de l’ordinador.'];
-
-// ---------- MicroPython on ESP32 ----------
-const esp32FirmwareSteps = [
-    [`Download the latest stable .bin file from [MicroPython for ESP32](${ESP32_FIRMWARE_URL}).`, `Descarga el último archivo .bin estable de [MicroPython para ESP32](${ESP32_FIRMWARE_URL}).`, `Descarrega l’últim fitxer .bin estable de [MicroPython per a ESP32](${ESP32_FIRMWARE_URL}).`],
-    [`Connect the board by USB, open the [ESP flasher](${ESP_FLASHER_URL}) in Chrome or Edge and press «Connect».`, `Conecta la placa por USB, abre el [programador ESP](${ESP_FLASHER_URL}) en Chrome o Edge y pulsa «Connect».`, `Connecta la placa per USB, obre el [programador ESP](${ESP_FLASHER_URL}) a Chrome o Edge i prem «Connect».`],
-    ['Press «Erase Flash». Then choose the .bin file, write 0x1000 as the address and press «Program».', 'Pulsa «Erase Flash». Después elige el archivo .bin, escribe 0x1000 como dirección y pulsa «Program».', 'Prem «Erase Flash». Després tria el fitxer .bin, escriu 0x1000 com a adreça i prem «Program».'],
-    CLOSE_TAB
-];
-const esp32Actions = [
-    {type: 'link', href: ESP32_FIRMWARE_URL, label: ['MicroPython firmware', 'Firmware MicroPython', 'Firmware MicroPython']},
-    {type: 'link', href: ESP_FLASHER_URL, label: ['Open ESP flasher', 'Abrir programador ESP', 'Obrir el programador ESP']}
-];
 
 // ---------- Makeblock: live-mode protocol (USB or Bluetooth) ----------
 const PRIVACY_LINK = ['Data and privacy', 'Datos y privacidad', 'Dades i privadesa'];
@@ -196,22 +182,33 @@ const guides = {
                 steps: [
                     CHROME_USB,
                     connectBlock('connect ED1 by USB', 'conectar ED1 por USB', 'connecta ED1 per USB'),
-                    ['The first time, Unifyscratch saves a few small helper programs on the ED1; it takes a few seconds. The red flag stops the motors and the sound.', 'La primera vez, Unifyscratch guarda en la ED1 unos pequeños programas de ayuda; tarda unos segundos. La bandera roja detiene los motores y el sonido.', 'La primera vegada, Unifyscratch desa a l’ED1 uns petits programes d’ajuda; triga uns segons. La bandera vermella atura els motors i el so.']
+                    ['The first time, Unifyscratch saves a few small helper programs on the ED1; it takes a few seconds. The red flag stops the motors and the sound.', 'La primera vez, Unifyscratch guarda en la ED1 unos pequeños programas de ayuda; tarda unos segundos. La bandera roja detiene los motores y el sonido.', 'La primera vegada, Unifyscratch desa a l’ED1 uns petits programes d’ajuda; triga uns segons. La bandera vermella atura els motors i el so.'],
+                    ['Sensor kit: digital modules on ports D1-D4, analog sensors on A1-A4 and I2C modules (CO2, barometer) on the I2C connector. The IR remote works with the board’s own receiver.', 'Kit de sensores: módulos digitales en los puertos D1-D4, sensores analógicos en A1-A4 y módulos I2C (CO2, barómetro) en el conector I2C. El mando IR funciona con el receptor de la propia placa.', 'Kit de sensors: mòduls digitals als ports D1-D4, sensors analògics a A1-A4 i mòduls I2C (CO2, baròmetre) al connector I2C. El comandament IR funciona amb el receptor de la mateixa placa.']
                 ]}
         ],
         note: LAST_ERROR
     },
     keyestudioEsp32: {
         name: 'Keyestudio ESP32',
-        intro: ['This board needs MicroPython firmware for ESP32. You only load it once.', 'Esta placa necesita el firmware MicroPython para ESP32. Solo hay que cargarlo una vez.', 'Aquesta placa necessita el firmware MicroPython per a ESP32. Només cal carregar-lo una vegada.'],
-        actions: [...esp32Actions, {type: 'link', href: KEYESTUDIO_URL, label: ['Keyestudio guide', 'Guía de Keyestudio', 'Guia de Keyestudio']}],
+        intro: ['The Keyestudio ESP32 PLUS works with the MicroBlocks firmware, the same one as the ED1. You load it once, from the browser, without installing anything.', 'La Keyestudio ESP32 PLUS funciona con el firmware MicroBlocks, el mismo de la ED1. Se carga una sola vez, desde el navegador, sin instalar nada.', 'La Keyestudio ESP32 PLUS funciona amb el firmware MicroBlocks, el mateix de l’ED1. Es carrega una sola vegada, des del navegador, sense instal·lar res.'],
+        actions: [
+            {type: 'link', href: MICROBLOCKS_URL, label: ['Open MicroBlocks', 'Abrir MicroBlocks', 'Obrir MicroBlocks']},
+            {type: 'link', href: KEYESTUDIO_URL, label: ['Keyestudio guide', 'Guía de Keyestudio', 'Guia de Keyestudio']}
+        ],
         sections: [
-            {title: FIRST_TIME, steps: esp32FirmwareSteps},
+            {title: FIRST_TIME,
+                steps: [
+                    ['Connect the board by USB and open MicroBlocks in Chrome or Edge.', 'Conecta la placa por USB y abre MicroBlocks en Chrome o Edge.', 'Connecta la placa per USB i obre MicroBlocks a Chrome o Edge.'],
+                    ['In the gear menu choose «update firmware on board», then the board «ESP32» and its USB port. Wait until it says it has finished (about a minute).', 'En el menú del engranaje elige «actualizar firmware de la placa», luego la placa «ESP32» y su puerto USB. Espera a que diga que ha terminado (un minuto, más o menos).', 'Al menú de l’engranatge tria «actualitza el firmware de la placa», després la placa «ESP32» i el seu port USB. Espera que digui que ha acabat (un minut, més o menys).'],
+                    ['If the port does not appear, install the USB driver of the board (CP210x or CH340, see the Keyestudio guide). If writing does not start, keep the BOOT button pressed for a moment when it begins.', 'Si no aparece el puerto, instala el controlador USB de la placa (CP210x o CH340, mira la guía de Keyestudio). Si no empieza a grabar, mantén pulsado un momento el botón BOOT cuando empiece.', 'Si no apareix el port, instal·la el controlador USB de la placa (CP210x o CH340, mira la guia de Keyestudio). Si no comença a gravar, mantén premut un moment el botó BOOT quan comenci.'],
+                    CLOSE_TAB
+                ]},
             {title: EVERY_TIME,
                 steps: [
                     CHROME_USB,
-                    connectBlock('connect by USB', 'conectar por USB', 'connecta per USB'),
-                    ['Allowed pins: 2, 4, 13, 14, 25, 26, 27, 32 and 33. Each block lasts at most 5 seconds.', 'Pines permitidos: 2, 4, 13, 14, 25, 26, 27, 32 y 33. Cada bloque dura 5 segundos como máximo.', 'Pins permesos: 2, 4, 13, 14, 25, 26, 27, 32 i 33. Cada bloc dura 5 segons com a màxim.']
+                    connectBlock('connect ESP32 by USB', 'conectar ESP32 por USB', 'connecta l’ESP32 per USB'),
+                    ['The first time, Unifyscratch saves a few small helper programs on the board; it takes a few seconds.', 'La primera vez, Unifyscratch guarda en la placa unos pequeños programas de ayuda; tarda unos segundos.', 'La primera vegada, Unifyscratch desa a la placa uns petits programes d’ajuda; triga uns segons.'],
+                    ['Sensor kit: modules on the IO pins (analog sensors on IO32-IO39); I2C modules (OLED, gyroscope, CO2, barometer) on SDA IO21 and SCL IO22. The board works at 3.3 V: the ultrasonic sensor echo needs a 3.3 V module or a voltage divider.', 'Kit de sensores: módulos en los pines IO (sensores analógicos en IO32-IO39); módulos I2C (OLED, giroscopio, CO2, barómetro) en SDA IO21 y SCL IO22. La placa trabaja a 3,3 V: el eco del sensor de ultrasonidos necesita un módulo de 3,3 V o un divisor de tensión.', 'Kit de sensors: mòduls als pins IO (sensors analògics a IO32-IO39); mòduls I2C (OLED, giroscopi, CO2, baròmetre) a SDA IO21 i SCL IO22. La placa treballa a 3,3 V: l’eco del sensor d’ultrasons necessita un mòdul de 3,3 V o un divisor de tensió.']
                 ]}
         ],
         note: LAST_ERROR

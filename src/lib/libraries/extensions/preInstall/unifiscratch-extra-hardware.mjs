@@ -1,12 +1,7 @@
 /* eslint-disable max-len */
-import {MicroPythonTransport, bindSafetyEvents, boundedMotion, boundedNumber} from './micropython-transport.mjs';
 import {deviceIconURL} from './device-icons.mjs';
-import {actionButton} from './action-buttons.mjs';
-import {openSetupGuide} from '../setup-guides.mjs';
 import {tr, textOf} from './runtime-texts.mjs';
-import {blockIconURL} from './block-icons.mjs';
 
-const clamp = boundedNumber;
 const msg = (id, defaultText) => ({
     id: `unifiscratch.extensions.${id}`,
     default: defaultText,
@@ -133,156 +128,6 @@ ${iconArt({kind, color1, color2})}
     return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 };
 
-const createMicroPythonBoard = ({id, name, collaborator, icon, description, helpLink, board = 'microbit'}) => {
-    const blockClass = class MicroPythonBoard {
-        constructor (runtime) {
-            this.isMicrobit = board === 'microbit';
-            this.pins = this.isMicrobit ? [0, 1, 2] : [2, 4, 13, 14, 25, 26, 27, 32, 33];
-            const probe = this.isMicrobit ? 'import microbit' :
-                "import sys\nassert sys.platform == 'esp32'\nfrom machine import Pin, PWM";
-            this.transport = new MicroPythonTransport(name, {
-                probe: `${probe}\n_unifi_pins = {}`,
-                stop: this.isMicrobit ?
-                    'for _pin in _unifi_pins.values():\n    _pin.write_digital(0)' :
-                    'for _pin in _unifi_pins.values():\n    _pin.value(0)'
-            });
-            bindSafetyEvents(runtime, this.transport);
-        }
-
-        checkedPin (value) {
-            const pin = Number(value);
-            if (!Number.isInteger(pin) || !this.pins.includes(pin)) {
-                const list = this.pins.join(', ');
-                throw new Error(tr(`Pin not allowed. Use: ${list}.`, `Pin no permitido. Usa: ${list}.`, `Pin no permès. Fes servir: ${list}.`));
-            }
-            return pin;
-        }
-
-        getInfo () {
-            return {
-                id,
-                name,
-                color1: icon.color1,
-                color2: icon.color2,
-                color3: icon.color3,
-                ...(icon.device ? {blockIconURI: blockIconURL(icon.device), menuIconURI: blockIconURL(icon.device)} : {}),
-                blocks: [
-                    ...actionButton('showHelp', msg('showHelp', 'how to connect (help)')),
-                    ...actionButton('connect', msg('connectUsb', 'connect by USB')),
-                    {opcode: 'disconnect', blockType: 'command', text: msg('disconnect', 'disconnect')},
-                    {opcode: 'isConnected', blockType: 'Boolean', text: msg('connected', 'connected?')},
-                    {opcode: 'connectionError',
-                        blockType: 'reporter',
-                        text: msg('connectionError', 'last connection error')},
-                    '---',
-                    {
-                        opcode: 'digitalWrite',
-                        blockType: 'command',
-                        text: msg('pinDigitalWriteTimed', 'pin [PIN] digital [VALUE] for [SECONDS] s (max 5)'),
-                        arguments: {
-                            PIN: {type: 'number', defaultValue: 2},
-                            VALUE: {type: 'string', menu: 'digitalValues', defaultValue: '1'},
-                            SECONDS: {type: 'number', defaultValue: 1}
-                        }
-                    },
-                    {
-                        opcode: 'pwmWrite',
-                        blockType: 'command',
-                        text: msg('pinPwmWriteTimed', 'pin [PIN] PWM [VALUE] frequency [FREQ] for [SECONDS] s (max 5)'),
-                        arguments: {
-                            PIN: {type: 'number', defaultValue: 2},
-                            VALUE: {type: 'number', defaultValue: 512},
-                            FREQ: {type: 'number', defaultValue: 1000},
-                            SECONDS: {type: 'number', defaultValue: 1}
-                        }
-                    }
-
-                ],
-                menus: {
-                    digitalValues: {
-                        acceptReporters: true,
-                        items: [
-                            {text: msg('high', 'on'), value: '1'},
-                            {text: msg('low', 'off'), value: '0'}
-                        ]
-                    }
-                }
-            };
-        }
-
-        showHelp () {
-            openSetupGuide(id);
-        }
-
-        connect () {
-            return this.transport.connect();
-        }
-
-        disconnect () {
-            return this.transport.disconnect();
-        }
-
-        isConnected () {
-            return this.transport.isConnected();
-        }
-
-        connectionError () {
-            return this.transport.lastError;
-        }
-
-        digitalWrite (args) {
-            const pin = this.checkedPin(args.PIN);
-            const value = Number(args.VALUE) === 1 ? 1 : 0;
-            const setup = this.isMicrobit ?
-                `_pin = microbit.pin${pin}\n_unifi_pins[${pin}] = _pin` :
-                `_pin = Pin(${pin}, Pin.OUT)\n_unifi_pins[${pin}] = _pin`;
-            const write = this.isMicrobit ? '_pin.write_digital' : '_pin.value';
-            return this.transport.runPython(boundedMotion(
-                setup, `${write}(${value})`, `${write}(0)`, typeof args.SECONDS === 'undefined' ? 1 : args.SECONDS
-            ));
-        }
-
-        pwmWrite (args) {
-            const pin = this.checkedPin(args.PIN);
-            const value = Math.round(clamp(args.VALUE, 0, 1023));
-            const freq = Math.round(clamp(args.FREQ, 1, this.isMicrobit ? 3906 : 40000));
-            const setup = this.isMicrobit ?
-                `_pin = microbit.pin${pin}\n_unifi_pins[${pin}] = _pin` :
-                `_pin = Pin(${pin})\n_unifi_pins[${pin}] = _pin\n_pwm = PWM(_pin, freq=${freq}, duty=0)`;
-            const movement = this.isMicrobit ?
-                `_pin.write_analog(${value}); _pin.set_analog_period_microseconds(${Math.round(1000000 / freq)})` :
-                `_pwm.duty(${value})`;
-            const stop = this.isMicrobit ? '_pin.write_digital(0)' : '_pwm.deinit(); _pin.init(Pin.OUT); _pin.value(0)';
-            return this.transport.runPython(boundedMotion(
-                setup, movement, stop, typeof args.SECONDS === 'undefined' ? 1 : args.SECONDS
-            ));
-        }
-
-        runPython () {
-            throw new Error(tr('Running free Python code is disabled for this device.', 'La ejecución libre de Python está desactivada para este dispositivo.', 'L’execució lliure de Python està desactivada per a aquest dispositiu.'));
-        }
-
-    };
-    blockClass.EXTENSION_ID = id;
-    const iconURL = icon.device ? deviceIconURL(icon.device) : makeIcon(icon);
-    return {
-        entry: {
-            name,
-            extensionId: id,
-            collaborator,
-            iconURL,
-            insetIconURL: iconURL,
-            description,
-            tags: ['device', 'hardware'],
-            featured: true,
-            disabled: false,
-            category: icon.category || 'boards',
-            helpLink
-        },
-        blockClass
-    };
-};
-
 const createInfoExtension = ({
     id,
     name,
@@ -336,27 +181,10 @@ const createInfoExtension = ({
     };
 };
 
-// ED1, Dash, Face Sensing, Edison V3, micro:shield and BlueBot have their own modules
-// (ed1-board.mjs, dash-robot.mjs, face-sensing.mjs, edison-v3.mjs,
-// microbit-microshield.mjs and bluebot.mjs).
+// ED1, Keyestudio ESP32, Dash, Face Sensing, Edison V3, micro:shield and BlueBot have
+// their own modules (ed1-board.mjs, keyestudio-esp32.mjs, dash-robot.mjs,
+// face-sensing.mjs, edison-v3.mjs, microbit-microshield.mjs and bluebot.mjs).
 const entries = [
-    createMicroPythonBoard({
-        id: 'keyestudioEsp32',
-        board: 'esp32',
-        name: 'Keyestudio ESP32',
-        collaborator: 'Keyestudio / Unifyscratch',
-        icon: {
-            title: 'ESP32',
-            body: 'KEYESTUDIO',
-            kind: 'esp32',
-            device: 'keyestudioEsp32',
-            color1: '#2563eb',
-            color2: '#f97316',
-            color3: '#1e3a8a'
-        },
-        description: msg('keyestudioEsp32.description', 'USB control for Keyestudio ESP32 with MicroPython firmware.'),
-        helpLink: 'https://docs.keyestudio.com/projects/KS0809/en/latest/docs/ESP32/Software_Tutorial.html'
-    }),
     createInfoExtension({
         id: 'tm2scratch',
         name: 'Teachable Machine',

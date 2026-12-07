@@ -1,9 +1,10 @@
 /* eslint-disable max-len */
-// "Sensores y actuadores" (formerly "Kit micro:bit"): blocks for every sensor and actuator of the three XTEC
-// micro:bit kits (primary with challenges, secondary basic, secondary
-// advanced). All of them plug into the micro:shield, so this extension shares
-// the micro:shield link and firmware (firmware/microshield, orders in kit.ts):
-// each block only asks for the port and what to do, as in MakeCode.
+// "Kit de sensores": micro:bit + micro:shield + every sensor and actuator of
+// the three XTEC micro:bit kits (primary with challenges, secondary basic,
+// secondary advanced), in one extension. All of them plug into the
+// micro:shield, so this extension shares the micro:shield link and firmware
+// (firmware/microshield, orders in kit.ts): each block only asks for the port
+// and what to do, as in MakeCode. The micro:shield extension stays as it was.
 // Own code (MIT). Register maps and formulas come from the public datasheets
 // (SSD1306, MPU6050, CCS811, BMP280, BMP180, DHT11, NEC IR).
 import {getShieldLink} from './microbit-shield-link.mjs';
@@ -15,6 +16,7 @@ import {sensorKitTexts} from './microbit-sensor-kit-texts.mjs';
 import {actionButton} from './action-buttons.mjs';
 import {tr, textOf, defaultText} from './runtime-texts.mjs';
 import {blockIconURL} from './block-icons.mjs';
+import {MAX_TIMED_SECONDS, matrixBits, parseSensors, stepperMs, HEART} from './microbit-microshield.mjs';
 
 const id = 'microbitSensorKit';
 const t = key => ({
@@ -84,6 +86,14 @@ class MicrobitSensorKit {
         this.nextId = 1;
         this.cache = new Map();
         this.irSeen = {};
+        this.buttons = {a: 0, b: 0};
+        // "D cm a b" every 100 ms: the micro:bit buttons.
+        if (this.transport.addLineListener) {
+            this.transport.addLineListener(line => {
+                const sensors = parseSensors(line);
+                if (sensors) this.buttons = {a: sensors.a, b: sensors.b};
+            });
+        }
     }
 
     getInfo () {
@@ -104,6 +114,19 @@ class MicrobitSensorKit {
                 ...actionButton('connectUsb', t('connectUsb')),
                 {opcode: 'disconnect', blockType: 'command', text: t('disconnect')},
                 {opcode: 'isConnected', blockType: 'Boolean', text: t('connected')},
+                '---',
+                {opcode: 'showMatrix', blockType: 'command', text: t('showMatrix'), arguments: {MATRIX: {type: 'matrix', defaultValue: HEART}}},
+                {opcode: 'showText', blockType: 'command', text: t('showText'), arguments: {TEXT: {type: 'string', defaultValue: defaultText('hello', 'Hello!')}}},
+                {opcode: 'clearDisplay', blockType: 'command', text: t('clearDisplay')},
+                {
+                    opcode: 'buttonPressed',
+                    blockType: 'Boolean',
+                    text: t('buttonPressed'),
+                    arguments: {BUTTON: {type: 'string', menu: 'buttons', defaultValue: 'a'}}
+                },
+                {opcode: 'mbTemperature', blockType: 'reporter', text: t('mbTemperature')},
+                {opcode: 'mbLight', blockType: 'reporter', text: t('mbLight')},
+                {opcode: 'mbAccel', blockType: 'reporter', text: t('mbAccel'), arguments: {AXIS: {type: 'string', menu: 'mbAxes', defaultValue: 'x'}}},
                 '---',
                 {opcode: 'soil', blockType: 'reporter', text: t('soil'), arguments: {PIN: analog('2')}},
                 {opcode: 'light', blockType: 'reporter', text: t('light'), arguments: {PIN: analog('1')}},
@@ -210,11 +233,33 @@ class MicrobitSensorKit {
                     text: t('servo'),
                     arguments: {SERVO: {type: 'string', menu: 'servos', defaultValue: 'S1'}, ANGLE: {type: 'number', defaultValue: 90}}
                 },
+                {opcode: 'servoOff', blockType: 'command', text: t('servoOff'), arguments: {SERVO: {type: 'string', menu: 'servos', defaultValue: 'S1'}}},
                 {
                     opcode: 'motor',
                     blockType: 'command',
                     text: t('motor'),
                     arguments: {MOTOR: {type: 'string', menu: 'motors', defaultValue: 'M1'}, SPEED: {type: 'number', defaultValue: 50}}
+                },
+                {
+                    opcode: 'motorTimed',
+                    blockType: 'command',
+                    text: t('motorTimed'),
+                    arguments: {
+                        MOTOR: {type: 'string', menu: 'motors', defaultValue: 'M1'},
+                        SPEED: {type: 'number', defaultValue: 50},
+                        SECONDS: {type: 'number', defaultValue: 1}
+                    }
+                },
+                {opcode: 'motorStop', blockType: 'command', text: t('motorStop'), arguments: {MOTOR: {type: 'string', menu: 'motors', defaultValue: 'M1'}}},
+                {
+                    opcode: 'stepper',
+                    blockType: 'command',
+                    text: t('stepper'),
+                    arguments: {
+                        STEPPER: {type: 'string', menu: 'steppers', defaultValue: 'STEP1'},
+                        AMOUNT: {type: 'number', defaultValue: 90},
+                        UNIT: {type: 'string', menu: 'stepUnits', defaultValue: 'degrees'}
+                    }
                 },
                 {opcode: 'stop', blockType: 'command', text: t('stop')}
             ],
@@ -249,6 +294,10 @@ class MicrobitSensorKit {
                     }))
                 },
                 servos: {acceptReporters: true, items: ['S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7']},
+                buttons: {acceptReporters: true, items: [{text: 'A', value: 'a'}, {text: 'B', value: 'b'}]},
+                mbAxes: {acceptReporters: true, items: ['x', 'y', 'z']},
+                steppers: {acceptReporters: true, items: ['STEP1', 'STEP2']},
+                stepUnits: {acceptReporters: false, items: [{text: t('degrees'), value: 'degrees'}, {text: t('turns'), value: 'turns'}]},
                 motors: {acceptReporters: true, items: ['M1', 'M2', 'M3', 'M4']}
             }
         };
@@ -296,6 +345,50 @@ class MicrobitSensorKit {
         this.cache.set(op, {time: Date.now(), reply});
         reply.catch(() => this.cache.delete(op));
         return reply;
+    }
+
+    // ---------- the micro:bit itself ----------
+    showMatrix (args) {
+        return this.send(`I ${matrixBits(args.MATRIX)}`);
+    }
+
+    showText (args) {
+        // Short: Bluetooth packets are small and the text scrolls slowly.
+        return this.send(`T ${String(args.TEXT).replace(/[\r\n]/g, ' ')
+            .slice(0, 40)}`);
+    }
+
+    clearDisplay () {
+        return this.send('C');
+    }
+
+    buttonPressed (args) {
+        return this.buttons[String(args.BUTTON).toLowerCase() === 'b' ? 'b' : 'a'] === 1;
+    }
+
+    async microbitSensors () {
+        try {
+            const [temperature, light, ax, ay, az] = await this.query('MB');
+            return {temperature, light, x: ax, y: ay, z: az};
+        } catch (error) {
+            if (!/MB/.test(error.message)) throw error;
+            throw new Error(tr('Load the micro:shield program (.hex) of the guide again: this one is older and cannot read the micro:bit sensors.', 'Vuelve a cargar el programa (.hex) de micro:shield de la guía: el que tiene es anterior y no lee los sensores de la micro:bit.', 'Torna a carregar el programa (.hex) de micro:shield de la guia: el que té és anterior i no llegeix els sensors de la micro:bit.'));
+        }
+    }
+
+    async mbTemperature () {
+        return (await this.microbitSensors()).temperature;
+    }
+
+    async mbLight () {
+        // 0-255 on the micro:bit; the kit uses %.
+        return Math.round((await this.microbitSensors()).light * 100 / 255);
+    }
+
+    async mbAccel (args) {
+        const axis = String(args.AXIS).toLowerCase();
+        if (!['x', 'y', 'z'].includes(axis)) throw new Error(tr('Invalid axis.', 'Eje no válido.', 'Eix no vàlid.'));
+        return (await this.microbitSensors())[axis];
     }
 
     async analog (args) {
@@ -506,19 +599,57 @@ class MicrobitSensorKit {
         await this.query(`OL ${integer(args.ROW, 0, 7)} 0 ${text}`);
     }
 
-    servo (args) {
-        const servo = Number(String(args.SERVO).trim()
+    servoNumber (value) {
+        const servo = Number(String(value).trim()
             .replace(/^S/i, ''));
-        if (!Number.isInteger(servo) || servo < 0 || servo > 7) throw new Error(tr(`Invalid servo: ${args.SERVO}. Use S0 to S7.`, `Servo no válido: ${args.SERVO}. Usa S0 a S7.`, `Servo no vàlid: ${args.SERVO}. Fes servir S0 a S7.`));
-        return this.send(`V ${servo} ${integer(args.ANGLE, 0, 180)}`);
+        if (!Number.isInteger(servo) || servo < 0 || servo > 7) throw new Error(tr(`Invalid servo: ${value}. Use S0 to S7.`, `Servo no válido: ${value}. Usa S0 a S7.`, `Servo no vàlid: ${value}. Fes servir S0 a S7.`));
+        return servo;
+    }
+
+    motorNumber (value) {
+        const motor = Number(String(value).trim()
+            .replace(/^M/i, ''));
+        if (!Number.isInteger(motor) || motor < 1 || motor > 4) throw new Error(tr(`Invalid motor: ${value}. Use M1 to M4.`, `Motor no válido: ${value}. Usa M1 a M4.`, `Motor no vàlid: ${value}. Fes servir M1 a M4.`));
+        return motor;
+    }
+
+    servo (args) {
+        return this.send(`V ${this.servoNumber(args.SERVO)} ${integer(args.ANGLE, 0, 180)}`);
     }
 
     motor (args) {
-        const motor = Number(String(args.MOTOR).trim()
-            .replace(/^M/i, ''));
-        if (!Number.isInteger(motor) || motor < 1 || motor > 4) throw new Error(tr(`Invalid motor: ${args.MOTOR}. Use M1 to M4.`, `Motor no válido: ${args.MOTOR}. Usa M1 a M4.`, `Motor no vàlid: ${args.MOTOR}. Fes servir M1 a M4.`));
         // Continuous: the firmware stops it if it hears nothing for 1.5 s.
-        return this.send(`M ${motor} ${integer(args.SPEED, -100, 100)} 0`);
+        return this.send(`M ${this.motorNumber(args.MOTOR)} ${integer(args.SPEED, -100, 100)} 0`);
+    }
+
+    servoOff (args) {
+        return this.send(`F ${this.servoNumber(args.SERVO)}`);
+    }
+
+    async motorTimed (args) {
+        const motor = this.motorNumber(args.MOTOR);
+        const seconds = boundedNumber(typeof args.SECONDS === 'undefined' ? 1 : args.SECONDS, 0, MAX_TIMED_SECONDS);
+        const ms = Math.round(seconds * 1000);
+        if (ms === 0) return this.send(`M ${motor} 0 0`);
+        const epoch = this.transport.epoch;
+        // The firmware stops this motor on its own after ms, even if the link drops.
+        await this.send(`M ${motor} ${integer(args.SPEED, -100, 100)} ${ms}`);
+        await this.transport.wait(seconds, epoch);
+    }
+
+    motorStop (args) {
+        return this.send(`M ${this.motorNumber(args.MOTOR)} 0 0`);
+    }
+
+    async stepper (args) {
+        const stepper = String(args.STEPPER).trim()
+            .replace(/^STEP/i, '') === '2' ? 2 : 1;
+        const amount = Number(args.AMOUNT) || 0;
+        const ms = stepperMs(amount, args.UNIT);
+        if (ms === 0) return;
+        const epoch = this.transport.epoch;
+        await this.send(`P ${stepper} ${amount < 0 ? -1 : 1} ${ms}`);
+        await this.transport.wait(ms / 1000, epoch);
     }
 
     stop () {
