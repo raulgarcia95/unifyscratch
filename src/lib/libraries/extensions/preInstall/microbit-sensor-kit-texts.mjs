@@ -2,7 +2,7 @@
 // Block texts of the "Kit de sensores" extension (also used by the boards, kit-core.mjs): [English, Spanish, Catalan].
 // Keys become unifiscratch.extensions.sensorKit.<key>.
 export const sensorKitTexts = {
-    name: ['Sensor kit', 'Kit de sensores', 'Kit de sensors'],
+    name: ['Sensor kit + Micro:Bit + Micro:Shield', 'Kit de sensores + Micro:Bit + Micro:Shield', 'Kit de sensors + Micro:Bit + Micro:Shield'],
     description: ['micro:bit + micro:shield + XTEC sensor kit, by Bluetooth or USB.', 'micro:bit + micro:shield + kit de sensores del XTEC, por Bluetooth o USB.', 'micro:bit + micro:shield + kit de sensors de l’XTEC, per Bluetooth o USB.'],
     showHelp: ['how to connect the micro:bit (help)', 'cómo conectar la micro:bit (ayuda)', 'com connectar la micro:bit (ajuda)'],
     connectBluetooth: ['connect micro:bit by Bluetooth', 'conectar micro:bit por Bluetooth', 'connecta la micro:bit per Bluetooth'],
