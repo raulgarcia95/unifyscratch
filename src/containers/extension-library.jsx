@@ -440,7 +440,7 @@ const comingSoonCards = locale => {
 
 // Proper names on the cards, whatever the source text says (user's spelling).
 const properNames = [
-    [/\bmicro:bit\b/g, 'Micro:bit'],
+    [/\bmicro:bit\b/gi, 'Micro:bit'],
     [/\bmicro:shield\b/gi, 'Micro:Shield'],
     [/\bMicrobit More\b/g, 'Micro:bit More'],
     [/\bESP32 PLUS\b/g, 'ESP32 Plus']
@@ -588,6 +588,7 @@ class ExtensionLibrary extends React.PureComponent {
             ),
             // The card shows the same links as the extension's guide (one source).
             extraLinks: cardLinksFor(extension.extensionId, this.props.intl.locale, extension.helpLink)
+                .map(link => ({...link, text: fixProperNames(link.text)}))
         })), this.props.intl.locale);
         const visibleCategories = ['robots', 'boards', 'ai', 'other']
             .filter(category => extensionLibraryThumbnailData.some(item => item.category === category));
