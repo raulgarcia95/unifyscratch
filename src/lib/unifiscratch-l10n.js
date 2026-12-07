@@ -82,7 +82,7 @@ const newExtensionTexts = {
     'smartCutebot.showText': ['display text [TEXT]', 'mostrar texto [TEXT]', 'mostra el text [TEXT]'],
     'smartCutebot.clearDisplay': ['clear display', 'borrar pantalla', 'esborra la pantalla'],
     'smartCutebot.playTone': ['play tone [FREQ] Hz for [SECONDS] s', 'tocar nota [FREQ] Hz durante [SECONDS] s', 'toca nota [FREQ] Hz durant [SECONDS] s'],
-    'wappstoBit.description': ['micro:bit on Wappsto:bit by Bluetooth or USB: send and receive Wappsto cloud data, sensors, LED display and pins.', 'micro:bit en Wappsto:bit por Bluetooth o USB: envía y recibe datos de la nube Wappsto, sensores, pantalla LED y pines.', 'micro:bit a Wappsto:bit per Bluetooth o USB: envia i rep dades del núvol Wappsto, sensors, pantalla LED i pins.'],
+    'wappstoBit.description': ['micro:bit on Wappsto:bit by Bluetooth or USB: Wappsto cloud data, sensors, LED display and the sensor kit on P0-P2.', 'micro:bit en Wappsto:bit por Bluetooth o USB: datos de la nube Wappsto, sensores, pantalla LED y kit de sensores en P0-P2.', 'micro:bit a Wappsto:bit per Bluetooth o USB: dades del núvol Wappsto, sensors, pantalla LED i kit de sensors a P0-P2.'],
     'wappstoBit.showHelp': ['how to connect Wappsto:bit (help)', 'cómo conectar Wappsto:bit (ayuda)', 'com connectar Wappsto:bit (ajuda)'],
     'wappstoBit.connectBluetooth': ['connect micro:bit by Bluetooth', 'conectar micro:bit por Bluetooth', 'connecta micro:bit per Bluetooth'],
     'wappstoBit.connectUsb': ['connect micro:bit by USB', 'conectar micro:bit por USB', 'connecta micro:bit per USB'],
@@ -443,7 +443,7 @@ const unifiscratchMessages = {
         'unifiscratch.extensions.codey.loudness': 'loudness',
         'unifiscratch.extensions.codey.dial': 'gear potentiometer',
         'unifiscratch.extensions.arduinoUno.description': 'USB control for Arduino UNO with StandardFirmata loaded on the board.',
-        'unifiscratch.extensions.wappstoBit.description': 'micro:bit on Wappsto:bit by Bluetooth or USB: send and receive Wappsto cloud data, sensors, LED display and pins.',
+        'unifiscratch.extensions.wappstoBit.description': 'micro:bit on Wappsto:bit by Bluetooth or USB: Wappsto cloud data, sensors, LED display and the sensor kit on P0-P2.',
         ...newExtensionMessages('en')
     },
     es: {
@@ -521,7 +521,7 @@ const unifiscratchMessages = {
         'unifiscratch.extensions.codey.loudness': 'volumen del sonido',
         'unifiscratch.extensions.codey.dial': 'potenciómetro',
         'unifiscratch.extensions.arduinoUno.description': 'Control USB para Arduino UNO con StandardFirmata cargado en la placa.',
-        'unifiscratch.extensions.wappstoBit.description': 'micro:bit en Wappsto:bit por Bluetooth o USB: envía y recibe datos de la nube Wappsto, sensores, pantalla LED y pines.',
+        'unifiscratch.extensions.wappstoBit.description': 'micro:bit en Wappsto:bit por Bluetooth o USB: datos de la nube Wappsto, sensores, pantalla LED y kit de sensores en P0-P2.',
         ...newExtensionMessages('es')
     },
     ca: {
@@ -599,7 +599,7 @@ const unifiscratchMessages = {
         'unifiscratch.extensions.codey.loudness': 'volum del so',
         'unifiscratch.extensions.codey.dial': 'potenciòmetre',
         'unifiscratch.extensions.arduinoUno.description': 'Control USB per a Arduino UNO amb StandardFirmata carregat a la placa.',
-        'unifiscratch.extensions.wappstoBit.description': 'micro:bit a Wappsto:bit per Bluetooth o USB: envia i rep dades del núvol Wappsto, sensors, pantalla LED i pins.',
+        'unifiscratch.extensions.wappstoBit.description': 'micro:bit a Wappsto:bit per Bluetooth o USB: dades del núvol Wappsto, sensors, pantalla LED i kit de sensors a P0-P2.',
         ...newExtensionMessages('ca')
     }
 };

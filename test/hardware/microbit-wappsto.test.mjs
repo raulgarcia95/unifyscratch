@@ -38,9 +38,14 @@ class FakePort {
             this.partial = this.partial.slice(index + 1);
             this.lines.push(line);
             if (this.silent) continue;
-            if (line === '?') this.reply('WB1\n');
+            if (line === '?') this.reply('WB2\n');
             const read = /^R (\d) ([ad])$/.exec(line);
             if (read) this.reply(`R ${read[1]} ${read[2] === 'a' ? 612 : 1}\n`);
+            const kit = /^Q (\d+) (\w+)/.exec(line);
+            if (kit) {
+                const values = {AR: '512', DR: '1', US: '23', DH: '2350 41', IR: '64 2'}[kit[2]] || '0';
+                this.reply(`Q ${kit[1]} ${values}\n`);
+            }
         }
     }
 }
@@ -133,6 +138,28 @@ test('Wappsto blocks send bounded orders and receive dashboard values', async ()
         assert.equal(board.isConnected(), false);
         assert.equal(board.isOnline(), false);
         await assert.rejects(board.sendNumber({VALUE: 1, ID: 1, WHEN: 'always'}), /Wappsto:bit/);
+    });
+});
+
+test('sensor kit blocks use the Q orders on P0-P2', async () => {
+    const port = new FakePort();
+    await withSerial(port, async () => {
+        const board = new WappstoBit(new EventEmitter());
+        await board.connectUsb();
+        const opcodes = board.getInfo().blocks.map(block => block.opcode);
+        assert.ok(opcodes.includes('kitDht') && opcodes.includes('kitStripAll'));
+        assert.ok(!opcodes.includes('kitOledText') && !opcodes.includes('kitImu'), 'no I2C devices');
+        assert.equal(await board.kitSoil({PIN: 'P1'}), 50);
+        assert.equal(await board.kitDistance({TRIG: '1', ECHO: '2'}), 23);
+        assert.equal(await board.kitDht({PIN: '0', VALUE: 'temperature'}), 23.5);
+        assert.equal(await board.kitIrKey({PIN: '0'}), 'ok');
+        await board.kitServo({PIN: '2', ANGLE: 300});
+        await board.kitStripAll({PIN: '0', COUNT: 8, COLOR: '#ff0000'});
+        await board.kitLed({PIN: '1', STATE: 'on'});
+        const kit = port.lines.filter(line => line.startsWith('Q ')).map(line => line.split(' ').slice(2)
+            .join(' '));
+        assert.deepEqual(kit, ['AR 1', 'US 1 2', 'DH 0', 'IR 0', 'SV 2 180', 'LS 0 8 0 255 0 0', 'DW 1 1']);
+        assert.throws(() => board.kitLed({PIN: '8', STATE: 'on'}));
     });
 });
 
