@@ -147,7 +147,7 @@
     padding-right: 1.25rem;
 }
 
-/* Long extension names (e.g. «Kit de sensors + Micro:Bit + Micro:Shield») wrap instead of being cut. */
+/* Long extension names (e.g. «Kit de sensors + micro:bit + micro:shield») wrap instead of being cut. */
 .featured-extension-text .library-item-name {
     display: inline-block;
     width: 100%;
