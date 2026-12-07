@@ -17,6 +17,8 @@
 // "E" means a bad pin or a device that did not answer.
 
 const KIT_OFF = 99
+// Known orders, space separated (an order missing here answers "E").
+const KIT_OPS = "DR AR DW PW SV TN US DH IR IS LS"
 
 function kitPinOk(p: number): boolean {
     return p == 0 || p == 1 || p == 2
@@ -111,13 +113,9 @@ function irListen(p: number) {
     })
 }
 
-function irMark(pin: AnalogPin, us: number) {
-    pins.analogWritePin(pin, 341)
-    control.waitMicros(us)
-}
-
-function irSpace(pin: AnalogPin, us: number) {
-    pins.analogWritePin(pin, 0)
+// IR LED carrier on (duty 341) or off (0) for us microseconds.
+function irPulse(pin: AnalogPin, duty: number, us: number) {
+    pins.analogWritePin(pin, duty)
     control.waitMicros(us)
 }
 
@@ -126,14 +124,14 @@ function irSend(p: number, code: number) {
     pins.analogWritePin(pin, 0)
     pins.analogSetPeriod(pin, 26) // 38 kHz carrier
     const data = ((~code & 0xff) << 24) | ((code & 0xff) << 16) | (0xff << 8)
-    irMark(pin, 9000)
-    irSpace(pin, 4500)
+    irPulse(pin, 341, 9000)
+    irPulse(pin, 0, 4500)
     for (let i = 0; i < 32; i++) {
-        irMark(pin, 560)
-        irSpace(pin, (data >> i) & 1 ? 1690 : 560)
+        irPulse(pin, 341, 560)
+        irPulse(pin, 0, (data >> i) & 1 ? 1690 : 560)
     }
-    irMark(pin, 560)
-    irSpace(pin, 0)
+    irPulse(pin, 341, 560)
+    irPulse(pin, 0, 0)
     pins.digitalWritePin(pinOf(p), 0)
 }
 
@@ -183,64 +181,37 @@ function kitHandle(rest: string) {
     const a = parseInt(parts[2])
     const b = parseInt(parts[3])
     if (!id || !op) return
-    if (!kitPinOk(a)) return kitReply(id, "E")
-    if (op == "DR") {
-        kitFree(a)
-        kitReply(id, "" + pins.digitalReadPin(pinOf(a)))
-    }
-    else if (op == "AR") {
-        kitFree(a)
-        kitReply(id, "" + pins.analogReadPin(analogPinOf(a)))
-    }
-    else if (op == "DW") {
-        kitFree(a)
-        pins.digitalWritePin(pinOf(a), b ? 1 : 0)
-        kitReply(id, "0")
-    }
-    else if (op == "PW") {
-        kitFree(a)
-        pins.analogWritePin(analogPinOf(a), Math.constrain(b || 0, 0, 1023))
-        kitReply(id, "0")
-    }
-    else if (op == "SV") {
-        kitFree(a)
-        pins.servoWritePin(analogPinOf(a), Math.constrain(b || 0, 0, 180))
-        kitReply(id, "0")
-    }
-    else if (op == "TN") {
-        kitFree(a)
-        const ms = Math.constrain(parseInt(parts[4]) || 0, 0, 10000)
-        const freq = Math.constrain(b || 440, 20, 10000)
-        pins.analogSetPitchPin(analogPinOf(a))
-        control.inBackground(() => pins.analogPitch(freq, ms))
-        kitReply(id, "0")
-    }
-    else if (op == "US") {
-        if (!kitPinOk(b)) return kitReply(id, "E")
-        kitFree(a)
-        kitFree(b)
-        kitReply(id, "" + kitDistance(a, b))
-    }
-    else if (op == "DH") {
-        if (a != dhtPin) kitFree(a)
-        kitReply(id, dhtRead(a))
-    }
-    else if (op == "IR") {
-        if (a != irPin) kitFree(a)
-        irListen(a)
-        kitReply(id, irCode + " " + irTotal)
-    }
-    else if (op == "IS") {
-        if (a == irPin) return kitReply(id, "E")
-        kitFree(a)
-        irSend(a, b & 0xff)
-        kitReply(id, "0")
-    }
-    else if (op == "LS") {
-        if (a != stripPin) kitFree(a)
-        setStrip(a, b || 0, parseInt(parts[4]) || 0, parseInt(parts[5]) || 0,
+    // One reply per order: "0" unless the order gives a value or fails.
+    let r = "0"
+    if (!kitPinOk(a) || op.length != 2 || KIT_OPS.indexOf(op) < 0 ||
+        (op == "US" && !kitPinOk(b)) || (op == "IS" && a == irPin)) r = "E"
+    else {
+        // The pin leaves any other device; DH, IR and LS keep their own.
+        const own = op == "DH" ? dhtPin : op == "IR" ? irPin : op == "LS" ? stripPin : KIT_OFF
+        if (a != own) kitFree(a)
+        if (op == "DR") r = "" + pins.digitalReadPin(pinOf(a))
+        else if (op == "AR") r = "" + pins.analogReadPin(analogPinOf(a))
+        else if (op == "DW") pins.digitalWritePin(pinOf(a), b ? 1 : 0)
+        else if (op == "PW") pins.analogWritePin(analogPinOf(a), Math.constrain(b || 0, 0, 1023))
+        else if (op == "SV") pins.servoWritePin(analogPinOf(a), Math.constrain(b || 0, 0, 180))
+        else if (op == "TN") {
+            const ms = Math.constrain(parseInt(parts[4]) || 0, 0, 10000)
+            const freq = Math.constrain(b || 440, 20, 10000)
+            pins.analogSetPitchPin(analogPinOf(a))
+            control.inBackground(() => pins.analogPitch(freq, ms))
+        }
+        else if (op == "US") {
+            kitFree(b)
+            r = "" + kitDistance(a, b)
+        }
+        else if (op == "DH") r = dhtRead(a)
+        else if (op == "IR") {
+            irListen(a)
+            r = irCode + " " + irTotal
+        }
+        else if (op == "IS") irSend(a, b & 0xff)
+        else if (op == "LS") setStrip(a, b || 0, parseInt(parts[4]) || 0, parseInt(parts[5]) || 0,
             parseInt(parts[6]) || 0, parseInt(parts[7]) || 0)
-        kitReply(id, "0")
     }
-    else kitReply(id, "E")
+    kitReply(id, r)
 }

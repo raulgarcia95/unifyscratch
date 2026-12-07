@@ -131,21 +131,18 @@ function byte(v: number) {
 
 // Only pins the shield leaves free: not the display, buttons or I2C.
 const FREE_PINS = [0, 1, 2, 8, 12, 13, 14, 15, 16]
-const DIGITAL = [DigitalPin.P0, DigitalPin.P1, DigitalPin.P2, DigitalPin.P8, DigitalPin.P12,
-    DigitalPin.P13, DigitalPin.P14, DigitalPin.P15, DigitalPin.P16]
-const ANALOG = [AnalogPin.P0, AnalogPin.P1, AnalogPin.P2, AnalogPin.P8, AnalogPin.P12,
-    AnalogPin.P13, AnalogPin.P14, AnalogPin.P15, AnalogPin.P16]
 
 function freePin(p: number): boolean {
     return FREE_PINS.indexOf(p) >= 0
 }
 
+// DigitalPin.Pn and AnalogPin.Pn are MICROBIT_ID_IO_Pn = 100 + n (no lookup tables: V1 flash).
 function pinOf(p: number): DigitalPin {
-    return DIGITAL[FREE_PINS.indexOf(p)]
+    return (100 + p) as DigitalPin
 }
 
 function analogPinOf(p: number): AnalogPin {
-    return ANALOG[FREE_PINS.indexOf(p)]
+    return (100 + p) as AnalogPin
 }
 
 function unwatch(p: number) {
@@ -278,20 +275,6 @@ function handle(line: string) {
     }
 }
 
-function distanceCm(): number {
-    if (trigPin == OFF || echoPin == OFF) return 0
-    const trig = pinOf(trigPin)
-    const echo = pinOf(echoPin)
-    pins.setPull(trig, PinPullMode.PullNone)
-    pins.digitalWritePin(trig, 0)
-    control.waitMicros(2)
-    pins.digitalWritePin(trig, 1)
-    control.waitMicros(10)
-    pins.digitalWritePin(trig, 0)
-    const us = pins.pulseIn(echo, PulseValue.High, 25000)
-    return us > 0 ? Math.idiv(us, 58) : 0
-}
-
 function pinReport(): string {
     let text = ""
     for (let i = 0; i < watchPin.length; i++) {
@@ -337,7 +320,7 @@ basic.forever(() => {
     }
     if (motorsOn && now - lastRx > 1500) stopAll()
     if (now - lastRx < 3000) {
-        send("D " + distanceCm() + " " +
+        send("D " + kitDistance(trigPin, echoPin) + " " + // kit.ts; 0 when U is off
             (input.buttonIsPressed(Button.A) ? 1 : 0) + " " + (input.buttonIsPressed(Button.B) ? 1 : 0))
         if (watchPin.length > 0) send("E" + pinReport())
     }

@@ -75,28 +75,11 @@ function send(text: string) {
 
 // ---------- Wappsto:bit over I2C ----------
 
-function utf8(text: string): number[] {
-    const out: number[] = []
-    for (let i = 0; i < text.length; i++) {
-        const c = text.charCodeAt(i)
-        if (c < 0x80) out.push(c)
-        else if (c < 0x800) {
-            out.push(0xc0 | (c >> 6))
-            out.push(0x80 | (c & 0x3f))
-        } else {
-            out.push(0xe0 | (c >> 12))
-            out.push(0x80 | ((c >> 6) & 0x3f))
-            out.push(0x80 | (c & 0x3f))
-        }
-    }
-    return out
-}
-
 // Frame: 0x42 0x21 version=2 length crc(2 bytes, fixed 0x4321) command, then
 // the payload. Texts end with a zero byte. Value texts get the same room as
 // in the original extension (2 bytes per character), padded with zeros.
 function frame(cmd: number, head: number[], text: string, roomy = true): Buffer {
-    const bytes = text == null ? [] : utf8(text)
+    const bytes = Buffer.fromUTF8(text == null ? "" : text)
     const room = roomy && text != null ? Math.max(bytes.length, text.length * 2) : bytes.length
     const size = HEADER_LEN + head.length + (text == null ? 0 : room + 1)
     const buf = pins.createBuffer(Math.min(size, 64))
@@ -221,16 +204,14 @@ function clean(text: string): string {
     return text.substr(start, end - start)
 }
 
+// DigitalPin.Pn and AnalogPin.Pn are MICROBIT_ID_IO_Pn = 100 + n; anything
+// but 1 or 2 means P0 (no lookup code: V1 flash).
 function pinOf(n: number): DigitalPin {
-    if (n == 1) return DigitalPin.P1
-    if (n == 2) return DigitalPin.P2
-    return DigitalPin.P0
+    return (n == 1 || n == 2 ? 100 + n : 100) as DigitalPin
 }
 
 function analogPinOf(n: number): AnalogPin {
-    if (n == 1) return AnalogPin.P1
-    if (n == 2) return AnalogPin.P2
-    return AnalogPin.P0
+    return pinOf(n) as number as AnalogPin
 }
 
 function showBits(bits: number) {
@@ -281,12 +262,8 @@ function handle(line: string) {
         if (rest.length > 0) deviceName = rest
         writeOnline(frame(CMD_DEVICE_NAME, [1], deviceName, false))
     }
-    else if (cmd == "V" && validId(n[0], 1, 15)) {
-        setups[n[0]] = "V " + tail
-        applySetup(n[0])
-    }
-    else if (cmd == "G" && validId(n[0], 16, 20)) {
-        setups[n[0]] = "G " + tail
+    else if ((cmd == "V" && validId(n[0], 1, 15)) || (cmd == "G" && validId(n[0], 16, 20))) {
+        setups[n[0]] = cmd + " " + tail
         applySetup(n[0])
     }
     else if (cmd == "L" && validId(n[0], 1, 20)) {
@@ -306,12 +283,12 @@ function handle(line: string) {
 bluetooth.startUartService()
 bluetooth.onBluetoothConnected(() => {
     bleConnected = true
-    basic.showIcon(IconNames.Yes, 0)
+    showBits(0x22a200) // tick, without the icon table (V1 flash)
 })
 bluetooth.onBluetoothDisconnected(() => {
     bleConnected = false
     stopAll()
-    basic.showIcon(IconNames.No, 0)
+    showBits(0x1151151) // cross
 })
 bluetooth.onUartDataReceived(serial.delimiters(Delimiters.NewLine), () => {
     handle(bluetooth.uartReadUntil(serial.delimiters(Delimiters.NewLine)))
