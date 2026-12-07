@@ -17,7 +17,7 @@ import {lineKitDriver} from './line-kit-driver.mjs';
 import {flashUno, parseIntelHex} from './stk500.mjs';
 
 const id = 'arduinoUno';
-const name = 'Arduino UNO';
+const name = 'Kit de sensors + Arduino UNO';
 export const UNO_HEX_PATH = 'static/extensions/arduino-uno/unifyscratch-uno.hex';
 const t = key => msg(`${id}.${key}`, {
     showHelp: 'how to connect Arduino UNO (help)',
@@ -225,7 +225,7 @@ export const entry = {
     collaborator: 'Unifyscratch',
     iconURL,
     insetIconURL: iconURL,
-    description: msg('arduinoUno.description', 'Arduino UNO by USB with its own program (loaded from here), with the sensor kit.'),
+    description: msg('arduinoUno.description', 'Control Arduino UNO by USB and experiment with sensors and actuators (it uses its own program).'),
     tags: ['device', 'hardware'],
     featured: true,
     disabled: false,

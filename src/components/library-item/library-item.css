@@ -147,6 +147,14 @@
     padding-right: 1.25rem;
 }
 
+/* Long extension names (e.g. «Kit de sensors + Micro:Bit + Micro:Shield») wrap instead of being cut. */
+.featured-extension-text .library-item-name {
+    display: inline-block;
+    width: 100%;
+    white-space: normal;
+    overflow: visible;
+}
+
 .featured-extension-help {
     padding-right: 1.25rem;
     font-size: 12px;
