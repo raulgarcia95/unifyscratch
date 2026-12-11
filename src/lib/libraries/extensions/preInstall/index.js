@@ -18,6 +18,7 @@ const importModules = [
     import('./edison-v3.mjs'),
     import('./lego-spike-prime.mjs'),
     import('./bluebot.mjs'),
+    import('./talebot-pro.mjs'),
     import('../stretch/index.js')
 ].map(promise => promise.catch(error => {
     // eslint-disable-next-line no-console

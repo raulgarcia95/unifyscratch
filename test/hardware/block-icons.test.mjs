@@ -21,6 +21,7 @@ const modules = [
     'edison-v3.mjs',
     'lego-spike-prime.mjs',
     'bluebot.mjs',
+    'talebot-pro.mjs',
     'unifiscratch-extra-hardware.mjs'
 ];
 
@@ -52,5 +53,5 @@ test('own extensions give the palette a category and block icon', async () => {
             checked.push(entry.extensionId);
         }
     }
-    assert.equal(checked.length, 14, checked.join(', '));
+    assert.equal(checked.length, 15, checked.join(', '));
 });
