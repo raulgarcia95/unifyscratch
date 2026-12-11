@@ -267,3 +267,11 @@ test('Tale-Bot Pro is an enabled robot card with its guide and buttons', () => {
         .forEach(opcode => assert.ok(opcodes.includes(opcode), opcode));
     assert.equal(info.menus.notes.items.length, 14);
 });
+
+test('diagnostic raw command accepts spaced or packed hex', async () => {
+    const {parseHexBytes} = await import('../../src/lib/libraries/extensions/preInstall/talebot-pro.mjs');
+    assert.deepEqual(parseHexBytes('17 01 FF 00 00'), [0x17, 1, 0xff, 0, 0]);
+    assert.deepEqual(parseHexBytes('1501060002'), [0x15, 1, 6, 0, 2]);
+    assert.deepEqual(parseHexBytes('0x15, 0x01'), [0x15, 1]);
+    assert.deepEqual(parseHexBytes(''), []);
+});

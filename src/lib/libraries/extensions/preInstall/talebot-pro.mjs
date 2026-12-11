@@ -158,6 +158,14 @@ export class FrameReader {
     }
 }
 
+const RAW_ANSWER_MS = 1500;
+
+export const parseHexBytes = text => String(text || '').replace(/0x/gi, ' ')
+    .split(/[^0-9a-fA-F]+/)
+    .filter(Boolean)
+    .flatMap(chunk => (chunk.match(/.{1,2}/g) || []))
+    .map(pair => parseInt(pair, 16) & 0xff);
+
 const word = value => [(value >> 8) & 0xff, value & 0xff];
 
 export const moveCommand = (direction, amount) => [CMD.move, MOVE[direction], ...word(Math.round(amount))];
@@ -497,7 +505,13 @@ class TaleBotPro {
                 '---',
                 {opcode: 'firmwareVersion', blockType: 'reporter', text: t('version')},
                 {opcode: 'lastMessage', blockType: 'reporter', text: t('lastMessage')},
-                {opcode: 'messages', blockType: 'reporter', text: t('history')}
+                {opcode: 'messages', blockType: 'reporter', text: t('history')},
+                {
+                    opcode: 'sendRaw',
+                    blockType: 'reporter',
+                    text: t('sendRaw'),
+                    arguments: {BYTES: {type: 'string', defaultValue: '17 01 FF 00 00'}}
+                }
             ],
             menus: {
                 directions: {
@@ -554,6 +568,17 @@ class TaleBotPro {
 
     messages () {
         return this.link.history.join(' | ');
+    }
+
+    // Diagnostics: sends any command (hex bytes, framed here) and reports what
+    // the robot answers within 1.5 s. Used to learn Tale-Bot Pro's commands.
+    async sendRaw (args) {
+        const payload = parseHexBytes(args.BYTES);
+        if (payload.length === 0) return '';
+        const answer = this.link.waitFor(() => true, RAW_ANSWER_MS);
+        await this.link.write(payload);
+        const reply = await answer;
+        return reply ? hex(reply) : '';
     }
 
     direction (value) {
