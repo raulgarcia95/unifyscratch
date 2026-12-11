@@ -22,6 +22,7 @@ export const taleBotProTexts = {
     version: ['firmware version', 'versión del firmware', 'versió del firmware'],
     lastMessage: ['last message from the robot (diagnostics)', 'último mensaje del robot (diagnóstico)', 'darrer missatge del robot (diagnòstic)'],
     history: ['messages with the robot (diagnostics)', 'mensajes con el robot (diagnóstico)', 'missatges amb el robot (diagnòstic)'],
+    sendRaw: ['send command [BYTES] and read answer (diagnostics)', 'enviar comando [BYTES] y leer respuesta (diagnóstico)', 'envia l’ordre [BYTES] i llegeix la resposta (diagnòstic)'],
     forward: ['forward', 'adelante', 'endavant'],
     backward: ['backward', 'atrás', 'enrere'],
     left: ['left', 'izquierda', 'esquerra'],
