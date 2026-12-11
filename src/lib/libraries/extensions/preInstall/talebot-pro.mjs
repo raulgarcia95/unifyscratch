@@ -45,7 +45,6 @@ export const CMD = {
     tone: 0x15,
     melody: 0x16,
     eyes: 0x17,
-    python: 0x70,
     newProtocol: 0x7e,
     deviceType: 0x87,
     done: 0x88
@@ -159,16 +158,7 @@ export class FrameReader {
     }
 }
 
-const RAW_ANSWER_MS = 1500;
 const BLE_PIECE = 20;
-const PYTHON_ANSWER_MS = 5000;
-const PYTHON_MAX = 240;
-
-export const parseHexBytes = text => String(text || '').replace(/0x/gi, ' ')
-    .split(/[^0-9a-fA-F]+/)
-    .filter(Boolean)
-    .flatMap(chunk => (chunk.match(/.{1,2}/g) || []))
-    .map(pair => parseInt(pair, 16) & 0xff);
 
 const word = value => [(value >> 8) & 0xff, value & 0xff];
 
@@ -184,11 +174,27 @@ export const STOP_COMMAND = [CMD.wheels, 3, 1, 0, 0, 1, 0, 0];
 
 export const toneCommand = (frequency, ms) => [CMD.tone, ...word(Math.round(frequency)), ...word(Math.round(ms))];
 
-const EYE_SIDE = {left: 1, right: 2, both: 3};
-export const eyesCommand = (side, color) => {
+// Tale-Bot Pro lights both eyes together (tested 2026-12-11: side 1 and 2
+// light both, other values nothing), so the eyes take one colour, snapped to
+// the nearest one the robot shows well.
+export const EYE_COLORS = [
+    [255, 255, 255], [255, 0, 0], [255, 128, 0], [255, 255, 0], [0, 255, 0],
+    [0, 255, 255], [0, 0, 255], [128, 0, 255], [255, 0, 255], [0, 0, 0]
+];
+export const nearestEyeColor = color => {
     const {r, g, b} = colorToRgb(color);
-    return [CMD.eyes, EYE_SIDE[side] || 3, r, g, b];
+    let best = EYE_COLORS[0];
+    let bestDistance = Infinity;
+    for (const candidate of EYE_COLORS) {
+        const distance = ((r - candidate[0]) ** 2) + ((g - candidate[1]) ** 2) + ((b - candidate[2]) ** 2);
+        if (distance < bestDistance) {
+            best = candidate;
+            bestDistance = distance;
+        }
+    }
+    return best;
 };
+export const eyesCommand = color => [CMD.eyes, 3, ...nearestEyeColor(color)];
 
 export const noteFrequency = note => {
     const text = String(note).trim();
@@ -514,27 +520,12 @@ class TaleBotPro {
                     blockType: 'command',
                     text: t('eyes'),
                     arguments: {
-                        SIDE: {type: 'string', menu: 'eyeSides', defaultValue: 'both'},
                         COLOR: {type: 'color', defaultValue: '#ff0000'}
                     }
                 },
                 {opcode: 'eyesOff', blockType: 'command', text: t('eyesOff')},
                 '---',
-                {opcode: 'firmwareVersion', blockType: 'reporter', text: t('version')},
-                {opcode: 'lastMessage', blockType: 'reporter', text: t('lastMessage')},
-                {opcode: 'messages', blockType: 'reporter', text: t('history')},
-                {
-                    opcode: 'runPython',
-                    blockType: 'reporter',
-                    text: t('runPython'),
-                    arguments: {CODE: {type: 'string', defaultValue: 'dir()'}}
-                },
-                {
-                    opcode: 'sendRaw',
-                    blockType: 'reporter',
-                    text: t('sendRaw'),
-                    arguments: {BYTES: {type: 'string', defaultValue: '17 01 FF 00 00'}}
-                }
+                {opcode: 'firmwareVersion', blockType: 'reporter', text: t('version')}
             ],
             menus: {
                 directions: {
@@ -544,14 +535,6 @@ class TaleBotPro {
                 sides: {
                     acceptReporters: true,
                     items: [{text: t('left'), value: 'left'}, {text: t('right'), value: 'right'}]
-                },
-                eyeSides: {
-                    acceptReporters: true,
-                    items: [
-                        {text: t('both'), value: 'both'},
-                        {text: t('eyeLeft'), value: 'left'},
-                        {text: t('eyeRight'), value: 'right'}
-                    ]
                 },
                 angles: {acceptReporters: true, items: ['90', '45', '30', '60', '120', '180', '360']},
                 notes: {acceptReporters: true, items: notes},
@@ -583,43 +566,6 @@ class TaleBotPro {
 
     firmwareVersion () {
         return this.link.version;
-    }
-
-    lastMessage () {
-        return this.link.lastMessage;
-    }
-
-    messages () {
-        return this.link.history.join(' | ');
-    }
-
-    // Diagnostics: MatataStudio's newer robots (VinciBot) run MicroPython and
-    // accept a line of Python in command 0x70 (0x70, 0, sequence, ASCII code);
-    // they answer 0x70, ?, sequence, status (0 = fine), text. Used to learn
-    // what Tale-Bot Pro's own firmware offers (eyes, microphone, recordings).
-    async runPython (args) {
-        const code = Array.from(String(args.CODE || ''), ch => {
-            const c = ch.charCodeAt(0);
-            return c < 128 ? c : 63;
-        }).slice(0, PYTHON_MAX);
-        if (code.length === 0) return '';
-        const answer = this.link.waitFor(payload => payload[0] === CMD.python, PYTHON_ANSWER_MS);
-        await this.link.write([CMD.python, 0, 0, ...code]);
-        const reply = await answer;
-        if (!reply) return tr('(no answer)', '(sin respuesta)', '(sense resposta)');
-        const text = new TextDecoder().decode(new Uint8Array(reply.slice(4)));
-        return reply[3] ? `${tr('error', 'error', 'error')} ${reply[3]}: ${text}` : text;
-    }
-
-    // Diagnostics: sends any command (hex bytes, framed here) and reports what
-    // the robot answers within 1.5 s. Used to learn Tale-Bot Pro's commands.
-    async sendRaw (args) {
-        const payload = parseHexBytes(args.BYTES);
-        if (payload.length === 0) return '';
-        const answer = this.link.waitFor(() => true, RAW_ANSWER_MS);
-        await this.link.write(payload);
-        const reply = await answer;
-        return reply ? hex(reply) : '';
     }
 
     direction (value) {
@@ -680,8 +626,7 @@ class TaleBotPro {
     }
 
     async eyes (args) {
-        const side = ['left', 'right'].includes(String(args.SIDE)) ? String(args.SIDE) : 'both';
-        await this.link.write(eyesCommand(side, args.COLOR));
+        await this.link.write(eyesCommand(args.COLOR));
         await sleep(SHORT_MS);
     }
 

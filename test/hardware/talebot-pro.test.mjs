@@ -129,7 +129,10 @@ test('frames match the MatataBot frames of Matatalab’s web editor byte for byt
     assert.equal(hex(encodeFrame([0x7e, 2, 2, 0, 0])), 'fe 07 7e 02 02 00 00 97 77');
     assert.equal(hex(encodeFrame([CMD.version, 1])), 'fe 04 01 01 33 4c');
     assert.equal(hex(encodeFrame(moveCommand('forward', 100))), 'fe 06 10 01 00 64 dc 3c');
-    assert.equal(hex(encodeFrame(eyesCommand('both', '#ff0000'))), 'fe 07 17 03 ff 00 00 f1 60');
+    assert.equal(hex(encodeFrame(eyesCommand('#ff0000'))), 'fe 07 17 03 ff 00 00 f1 60');
+    assert.deepEqual(eyesCommand('#e01010'), [CMD.eyes, 3, 255, 0, 0]);
+    assert.deepEqual(eyesCommand('#20c030'), [CMD.eyes, 3, 0, 255, 0]);
+    assert.deepEqual(eyesCommand('#101010'), [CMD.eyes, 3, 0, 0, 0]);
     // CRC-16/CCITT-FALSE check value.
     assert.equal(crc16(Array.from('123456789', c => c.charCodeAt(0))), 0x29b1);
 });
@@ -184,9 +187,8 @@ test('connects by Web Bluetooth, reads the version and drives a square on the si
         assert.deepEqual(robot.position, {x: 0, y: -150, heading: 0});
         await bot.turn({SIDE: 'left', ANGLE: 45});
         assert.equal(robot.position.heading, 315);
-        await bot.eyes({SIDE: 'left', COLOR: '#00ff00'});
-        await bot.eyes({SIDE: 'right', COLOR: '#0000ff'});
-        assert.deepEqual(robot.eyes, {left: [0, 255, 0], right: [0, 0, 255]});
+        await bot.eyes({COLOR: '#0000ff'});
+        assert.deepEqual(robot.eyes, {left: [0, 0, 255], right: [0, 0, 255]});
         await bot.eyesOff();
         assert.deepEqual(robot.eyes, {left: [0, 0, 0], right: [0, 0, 0]});
         await bot.playNote({NOTE: 'G', BEATS: 0.5});
@@ -200,8 +202,7 @@ test('connects by Web Bluetooth, reads the version and drives a square on the si
         assert.deepEqual(robot.wheels, [100, -100]);
         await bot.stop();
         assert.deepEqual(robot.wheels, [0, 0]);
-        assert.match(bot.lastMessage(), /^88 /);
-        assert.match(bot.messages(), /→ fe .* \| ← /);
+        assert.match(bot.link.lastMessage, /^88 /);
         await bot.disconnect();
         assert.equal(bot.isConnected(), false);
         assert.deepEqual(connections, [true, false]);
@@ -262,24 +263,10 @@ test('Tale-Bot Pro is an enabled robot card with its guide and buttons', () => {
     const info = new TaleBotPro(new EventEmitter()).getInfo();
     const opcodes = info.blocks.filter(block => typeof block === 'object').map(block => block.opcode || block.func);
     ['move', 'moveCm', 'turn', 'wheels', 'stop', 'dance', 'action', 'playNote', 'playMelody', 'playSong', 'eyes',
-        'eyesOff', 'firmwareVersion', 'lastMessage', 'messages',
+        'eyesOff', 'firmwareVersion',
         'unifiscratchAction:connectBluetooth', 'unifiscratchAction:showHelp']
         .forEach(opcode => assert.ok(opcodes.includes(opcode), opcode));
+    ['lastMessage', 'messages', 'runPython', 'sendRaw'].forEach(opcode => assert.ok(!opcodes.includes(opcode), opcode));
     assert.equal(info.menus.notes.items.length, 14);
 });
 
-test('diagnostic raw command accepts spaced or packed hex', async () => {
-    const {parseHexBytes} = await import('../../src/lib/libraries/extensions/preInstall/talebot-pro.mjs');
-    assert.deepEqual(parseHexBytes('17 01 FF 00 00'), [0x17, 1, 0xff, 0, 0]);
-    assert.deepEqual(parseHexBytes('1501060002'), [0x15, 1, 6, 0, 2]);
-    assert.deepEqual(parseHexBytes('0x15, 0x01'), [0x15, 1]);
-    assert.deepEqual(parseHexBytes(''), []);
-});
-
-test('Python diagnostic frame starts with 0x70, 0, 0 and the ASCII code', async () => {
-    const {encodeFrame} = await import('../../src/lib/libraries/extensions/preInstall/talebot-pro.mjs');
-    const frame = encodeFrame([0x70, 0, 0, ...Array.from('dir()', ch => ch.charCodeAt(0))]);
-    assert.equal(frame[0], 0xfe);
-    assert.equal(frame[1], 10);
-    assert.deepEqual(Array.from(frame.slice(2, 5)), [0x70, 0, 0]);
-});
