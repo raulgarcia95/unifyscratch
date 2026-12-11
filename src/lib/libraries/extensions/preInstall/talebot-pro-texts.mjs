@@ -14,7 +14,7 @@ export const taleBotProTexts = {
     stop: ['stop the wheels', 'parar las ruedas', 'atura les rodes'],
     dance: ['dance [NUMBER]', 'bailar el baile [NUMBER]', 'balla el ball [NUMBER]'],
     action: ['do action [NUMBER]', 'hacer la acción [NUMBER]', 'fes l’acció [NUMBER]'],
-    playNote: ['play note [NOTE] for [BEATS] beats', 'tocar la nota [NOTE] durante [BEATS] tiempos', 'toca la nota [NOTE] durant [BEATS] temps'],
+    playNote: ['beep for [BEATS] beats', 'pitar durante [BEATS] tiempos', 'xiula durant [BEATS] temps'],
     playMelody: ['play melody [NUMBER]', 'tocar la melodía [NUMBER]', 'toca la melodia [NUMBER]'],
     playSong: ['play song [NUMBER]', 'tocar la canción [NUMBER]', 'toca la cançó [NUMBER]'],
     eyes: ['set the eyes to [COLOR]', 'poner los ojos de color [COLOR]', 'posa els ulls de color [COLOR]'],
@@ -23,18 +23,5 @@ export const taleBotProTexts = {
     forward: ['forward', 'adelante', 'endavant'],
     backward: ['backward', 'atrás', 'enrere'],
     left: ['left', 'izquierda', 'esquerra'],
-    right: ['right', 'derecha', 'dreta'],
-    noteC: ['C', 'do', 'do'],
-    noteD: ['D', 're', 're'],
-    noteE: ['E', 'mi', 'mi'],
-    noteF: ['F', 'fa', 'fa'],
-    noteG: ['G', 'sol', 'sol'],
-    noteA: ['A', 'la', 'la'],
-    noteB: ['B', 'si', 'si']
+    right: ['right', 'derecha', 'dreta']
 };
-
-// High notes of the note menu: «C (high)», «do agudo», «do agut»...
-for (const note of ['C', 'D', 'E', 'F', 'G', 'A', 'B']) {
-    const [en, es, ca] = taleBotProTexts[`note${note}`];
-    taleBotProTexts[`note${note}High`] = [`${en} (high)`, `${es} agudo`, `${ca} agut`];
-}
