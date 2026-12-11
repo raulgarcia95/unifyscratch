@@ -26,7 +26,7 @@ def square(im, pad=0.04):
     return out.resize((SIZE,SIZE),Image.LANCZOS)
 def encode(im):
     b=io.BytesIO(); im.save(b,'WEBP',quality=88,method=6); return 'data:image/webp;base64,'+base64.b64encode(b.getvalue()).decode()
-keys=['mbot2','codeyRocky','cutebot','wappstoBit','microshield','kitSensores','dash','ed1','edisonV3','spikePrime','blueBot','keyestudioEsp32']
+keys=['mbot2','codeyRocky','cutebot','wappstoBit','microshield','kitSensores','dash','ed1','edisonV3','spikePrime','blueBot','keyestudioEsp32','taleBotPro']
 res={}
 for k in keys: res[k]=square(cut(Image.open(io.BytesIO(base64.b64decode(PHOTOS[k])))))
 # Devices drawn as SVG (device-icons.mjs) have a transparent PNG render in

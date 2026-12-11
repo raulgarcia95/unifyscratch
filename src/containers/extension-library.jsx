@@ -89,6 +89,7 @@ const robotExtensionIds = new Set([
     'makeblockcodeyrocky',
     'makeblockmbot2',
     'bluebot',
+    'talebotpro',
     'dashrobot',
     'edisonv3',
     'smartcutebot',
@@ -421,9 +422,8 @@ const comingSoonTexts = {
 
 const comingSoonCards = locale => {
     const texts = comingSoonTexts[String(locale || 'en').split('-')[0]] || comingSoonTexts.en;
-    return [
-        {id: 'taleBotPro', name: 'Tale-Bot Pro', collaborator: 'Matatalab'}
-    ].map(card => ({
+    // Tale-Bot Pro left this list on 2026-12-11: it is a real extension now.
+    return [].map(card => ({
         name: card.name,
         extensionId: `${card.id}ComingSoon`,
         iconURL: deviceIconURL(card.id),
