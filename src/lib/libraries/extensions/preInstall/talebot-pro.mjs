@@ -45,6 +45,7 @@ export const CMD = {
     tone: 0x15,
     melody: 0x16,
     eyes: 0x17,
+    python: 0x70,
     newProtocol: 0x7e,
     deviceType: 0x87,
     done: 0x88
@@ -159,6 +160,9 @@ export class FrameReader {
 }
 
 const RAW_ANSWER_MS = 1500;
+const BLE_PIECE = 20;
+const PYTHON_ANSWER_MS = 5000;
+const PYTHON_MAX = 240;
 
 export const parseHexBytes = text => String(text || '').replace(/0x/gi, ' ')
     .split(/[^0-9a-fA-F]+/)
@@ -385,8 +389,21 @@ export class TaleBotLink {
             const bytes = encodeFrame(payload);
             this.remember('→', bytes);
             const char = this.writeChar;
-            if (char.writeValueWithoutResponse) await char.writeValueWithoutResponse(bytes);
-            else await char.writeValue(bytes);
+            const send = piece => (char.writeValueWithoutResponse ?
+                char.writeValueWithoutResponse(piece) : char.writeValue(piece));
+            if (bytes.length <= BLE_PIECE) {
+                await send(bytes);
+                return;
+            }
+            // Long frames (Python lines): whole if the link allows it, else
+            // in 20-byte pieces; the robot rebuilds the frame from 0xFE.
+            try {
+                await send(bytes);
+            } catch (error) {
+                for (let at = 0; at < bytes.length; at += BLE_PIECE) {
+                    await send(bytes.slice(at, at + BLE_PIECE));
+                }
+            }
         };
         const result = this.queue.then(run, run);
         this.queue = result.catch(() => {});
@@ -507,6 +524,12 @@ class TaleBotPro {
                 {opcode: 'lastMessage', blockType: 'reporter', text: t('lastMessage')},
                 {opcode: 'messages', blockType: 'reporter', text: t('history')},
                 {
+                    opcode: 'runPython',
+                    blockType: 'reporter',
+                    text: t('runPython'),
+                    arguments: {CODE: {type: 'string', defaultValue: 'dir()'}}
+                },
+                {
                     opcode: 'sendRaw',
                     blockType: 'reporter',
                     text: t('sendRaw'),
@@ -568,6 +591,24 @@ class TaleBotPro {
 
     messages () {
         return this.link.history.join(' | ');
+    }
+
+    // Diagnostics: MatataStudio's newer robots (VinciBot) run MicroPython and
+    // accept a line of Python in command 0x70 (0x70, 0, sequence, ASCII code);
+    // they answer 0x70, ?, sequence, status (0 = fine), text. Used to learn
+    // what Tale-Bot Pro's own firmware offers (eyes, microphone, recordings).
+    async runPython (args) {
+        const code = Array.from(String(args.CODE || ''), ch => {
+            const c = ch.charCodeAt(0);
+            return c < 128 ? c : 63;
+        }).slice(0, PYTHON_MAX);
+        if (code.length === 0) return '';
+        const answer = this.link.waitFor(payload => payload[0] === CMD.python, PYTHON_ANSWER_MS);
+        await this.link.write([CMD.python, 0, 0, ...code]);
+        const reply = await answer;
+        if (!reply) return tr('(no answer)', '(sin respuesta)', '(sense resposta)');
+        const text = new TextDecoder().decode(new Uint8Array(reply.slice(4)));
+        return reply[3] ? `${tr('error', 'error', 'error')} ${reply[3]}: ${text}` : text;
     }
 
     // Diagnostics: sends any command (hex bytes, framed here) and reports what

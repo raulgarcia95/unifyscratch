@@ -275,3 +275,11 @@ test('diagnostic raw command accepts spaced or packed hex', async () => {
     assert.deepEqual(parseHexBytes('0x15, 0x01'), [0x15, 1]);
     assert.deepEqual(parseHexBytes(''), []);
 });
+
+test('Python diagnostic frame starts with 0x70, 0, 0 and the ASCII code', async () => {
+    const {encodeFrame} = await import('../../src/lib/libraries/extensions/preInstall/talebot-pro.mjs');
+    const frame = encodeFrame([0x70, 0, 0, ...Array.from('dir()', ch => ch.charCodeAt(0))]);
+    assert.equal(frame[0], 0xfe);
+    assert.equal(frame[1], 10);
+    assert.deepEqual(Array.from(frame.slice(2, 5)), [0x70, 0, 0]);
+});
