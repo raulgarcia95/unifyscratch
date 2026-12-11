@@ -191,8 +191,8 @@ test('connects by Web Bluetooth, reads the version and drives a square on the si
         assert.deepEqual(robot.eyes, {left: [0, 0, 255], right: [0, 0, 255]});
         await bot.eyesOff();
         assert.deepEqual(robot.eyes, {left: [0, 0, 0], right: [0, 0, 0]});
-        await bot.playNote({NOTE: 'G', BEATS: 0.5});
-        assert.deepEqual(robot.tones, [[392, 250]]);
+        await bot.playNote({BEATS: 0.5});
+        assert.deepEqual(robot.tones, [[262, 250]]);
         await bot.dance({NUMBER: 3});
         await bot.action({NUMBER: 9});
         await bot.playMelody({NUMBER: 2});
@@ -218,7 +218,7 @@ test('a robot that never answers still connects and the blocks wait their usual 
         assert.ok(Date.now() - started >= 5900, 'waits for the handshake answers');
         assert.equal(bot.firmwareVersion(), '');
         const note = Date.now();
-        await bot.playNote({NOTE: 'C', BEATS: 0.5});
+        await bot.playNote({BEATS: 0.5});
         const took = Date.now() - note;
         assert.ok(took >= 240 && took < 1200, String(took));
         await bot.disconnect();
@@ -267,6 +267,6 @@ test('Tale-Bot Pro is an enabled robot card with its guide and buttons', () => {
         'unifiscratchAction:connectBluetooth', 'unifiscratchAction:showHelp']
         .forEach(opcode => assert.ok(opcodes.includes(opcode), opcode));
     ['lastMessage', 'messages', 'runPython', 'sendRaw'].forEach(opcode => assert.ok(!opcodes.includes(opcode), opcode));
-    assert.equal(info.menus.notes.items.length, 14);
+    assert.equal(info.menus.notes, undefined);
 });
 

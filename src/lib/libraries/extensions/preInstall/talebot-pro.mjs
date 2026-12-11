@@ -445,10 +445,6 @@ class TaleBotPro {
     getInfo () {
         const number = (max, defaultValue = 1) => ({type: 'number', menu: `upTo${max}`, defaultValue});
         const numbers = max => ({acceptReporters: true, items: Array.from({length: max}, (_, i) => String(i + 1))});
-        const notes = [
-            ...Object.keys(NOTES).map(note => ({text: t(`note${note}`), value: note})),
-            ...Object.keys(NOTES).map(note => ({text: t(`note${note}High`), value: `${note}+`}))
-        ];
         return {
             id,
             name,
@@ -508,7 +504,6 @@ class TaleBotPro {
                     blockType: 'command',
                     text: t('playNote'),
                     arguments: {
-                        NOTE: {type: 'string', menu: 'notes', defaultValue: 'C'},
                         BEATS: {type: 'number', defaultValue: 1}
                     }
                 },
@@ -537,7 +532,6 @@ class TaleBotPro {
                     items: [{text: t('left'), value: 'left'}, {text: t('right'), value: 'right'}]
                 },
                 angles: {acceptReporters: true, items: ['90', '45', '30', '60', '120', '180', '360']},
-                notes: {acceptReporters: true, items: notes},
                 upTo6: numbers(6),
                 upTo10: numbers(10)
             }
@@ -614,7 +608,9 @@ class TaleBotPro {
     playNote (args) {
         const ms = Math.round(boundedNumber(args.BEATS, 0, 8) * BEAT_MS);
         if (ms === 0) return Promise.resolve();
-        return this.link.run(toneCommand(noteFrequency(args.NOTE), ms), ms);
+        // Tale-Bot Pro plays the same pitch whatever frequency it gets
+        // (tested 2026-12-11), so this block is a beep of the chosen length.
+        return this.link.run(toneCommand(NOTES.C, ms), ms);
     }
 
     playMelody (args) {
