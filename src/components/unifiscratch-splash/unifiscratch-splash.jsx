@@ -207,9 +207,9 @@ class UnifiscratchSplash extends React.PureComponent {
                         <FormattedMessage
                             defaultMessage={
                                 'Unifyscratch is a free, non-profit educational project. It was created so that teachers and ' +
-                                'students can program the robots, boards and artificial intelligence already found in ' +
-                                'classrooms from a single editor, without installing anything or paying for licences. You ' +
-                                'will find the extensions in the Add Extension menu.'
+                                'students can program most of the robots and boards in their classrooms from a single ' +
+                                'editor, without installing anything else, and it also lets different devices and Scratch ' +
+                                'sprites communicate with each other at the same time.'
                             }
                             id="unifiscratch.splash.body"
                         />
@@ -217,9 +217,9 @@ class UnifiscratchSplash extends React.PureComponent {
                     <p className={styles.disclaimer}>
                         <FormattedMessage
                             defaultMessage={
-                                'The robot and board extensions created for Unifyscratch were written from scratch. They ' +
-                                'copy no code or software from the manufacturers: they only use the public technical ' +
-                                'information needed to communicate with each device.'
+                                'The robot and board extensions created for Unifyscratch were written from scratch. They use ' +
+                                'no code or software from the manufacturers: they only use the public technical information ' +
+                                'needed to communicate with each device.'
                             }
                             id="unifiscratch.splash.original"
                         />
@@ -228,9 +228,8 @@ class UnifiscratchSplash extends React.PureComponent {
                         <FormattedMessage
                             defaultMessage={
                                 'It is based on Scratch and on open-source extensions by other authors, under their ' +
-                                'licences. It is not an official Scratch product. Scratch, LEGO, micro:bit, Makeblock and ' +
-                                'the other robot and board names are trademarks of their owners, who do not sponsor this ' +
-                                'site; they are mentioned only to show compatibility.'
+                                'licences. Scratch, LEGO, Micro:Bit, Makeblock and the other names are trademarks of their ' +
+                                'owners, who do not sponsor this site; they are mentioned only to show compatibility.'
                             }
                             id="unifiscratch.splash.disclaimer"
                         />
@@ -238,17 +237,7 @@ class UnifiscratchSplash extends React.PureComponent {
                     <p className={styles.legal}>
                         <FormattedMessage
                             defaultMessage={
-                                'Projects stay on your computer. ChatGPT, generative AI and speech recognition send data to ' +
-                                'OpenAI or Google: with underage students, use them only with your school’s authorisation.'
-                            }
-                            id="unifiscratch.splash.privacy"
-                        />
-                    </p>
-                    <p className={styles.legal}>
-                        <FormattedMessage
-                            defaultMessage={
-                                'AGPL-3.0 licence, without any warranty. For any question or suggestion, write to the ' +
-                                'creator.'
+                                'AGPL-3.0 licence.'
                             }
                             id="unifiscratch.splash.license"
                         />
