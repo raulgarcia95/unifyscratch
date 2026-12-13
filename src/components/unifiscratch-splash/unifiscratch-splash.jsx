@@ -234,14 +234,6 @@ class UnifiscratchSplash extends React.PureComponent {
                             id="unifiscratch.splash.disclaimer"
                         />
                     </p>
-                    <p className={styles.legal}>
-                        <FormattedMessage
-                            defaultMessage={
-                                'AGPL-3.0 licence.'
-                            }
-                            id="unifiscratch.splash.license"
-                        />
-                    </p>
                     <a
                         className={styles.author}
                         href={`mailto:${UNIFISCRATCH_CONTACT_EMAIL}`}
