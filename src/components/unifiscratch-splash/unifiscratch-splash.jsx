@@ -206,7 +206,10 @@ class UnifiscratchSplash extends React.PureComponent {
                     <p className={styles.body}>
                         <FormattedMessage
                             defaultMessage={
-                                'The extensions for the different robots and boards are in the Add Extension menu.'
+                                'Unifyscratch is a free, non-profit educational project. It was created so that teachers and ' +
+                                'students can program the robots, boards and artificial intelligence already found in ' +
+                                'classrooms from a single editor, without installing anything or paying for licences. You ' +
+                                'will find the extensions in the Add Extension menu.'
                             }
                             id="unifiscratch.splash.body"
                         />
@@ -214,10 +217,20 @@ class UnifiscratchSplash extends React.PureComponent {
                     <p className={styles.disclaimer}>
                         <FormattedMessage
                             defaultMessage={
-                                'Unifyscratch is a free, non-commercial educational project based on Scratch ' +
-                                '(Scratch Foundation) that uses open-source extensions by other authors, ' +
-                                'under their licences. It is not an official Scratch product and is not ' +
-                                'endorsed by the Scratch Foundation or MIT.'
+                                'The robot and board extensions created for Unifyscratch were written from scratch. They ' +
+                                'copy no code or software from the manufacturers: they only use the public technical ' +
+                                'information needed to communicate with each device.'
+                            }
+                            id="unifiscratch.splash.original"
+                        />
+                    </p>
+                    <p className={styles.legal}>
+                        <FormattedMessage
+                            defaultMessage={
+                                'It is based on Scratch and on open-source extensions by other authors, under their ' +
+                                'licences. It is not an official Scratch product. Scratch, LEGO, micro:bit, Makeblock and ' +
+                                'the other robot and board names are trademarks of their owners, who do not sponsor this ' +
+                                'site; they are mentioned only to show compatibility.'
                             }
                             id="unifiscratch.splash.disclaimer"
                         />
@@ -225,20 +238,8 @@ class UnifiscratchSplash extends React.PureComponent {
                     <p className={styles.legal}>
                         <FormattedMessage
                             defaultMessage={
-                                'Scratch, LEGO, SPIKE, micro:bit, Makeblock, mBot, Codey Rocky and the other robot ' +
-                                'and board names are trademarks of their owners, who do not sponsor or endorse ' +
-                                'this site. They are mentioned only to show compatibility. The robot extensions ' +
-                                'are original code and include no manufacturer software.'
-                            }
-                            id="unifiscratch.splash.trademarks"
-                        />
-                    </p>
-                    <p className={styles.legal}>
-                        <FormattedMessage
-                            defaultMessage={
-                                'Projects stay on your computer and camera extensions analyse images in the ' +
-                                'browser. ChatGPT, generative AI and speech recognition send data to OpenAI or ' +
-                                'Google: with underage students, use them only with your school’s authorisation.'
+                                'Projects stay on your computer. ChatGPT, generative AI and speech recognition send data to ' +
+                                'OpenAI or Google: with underage students, use them only with your school’s authorisation.'
                             }
                             id="unifiscratch.splash.privacy"
                         />
@@ -246,8 +247,8 @@ class UnifiscratchSplash extends React.PureComponent {
                     <p className={styles.legal}>
                         <FormattedMessage
                             defaultMessage={
-                                'Distributed under the AGPL-3.0 licence, without any warranty. For questions, ' +
-                                'suggestions or claims, contact the creator of Unifyscratch.'
+                                'AGPL-3.0 licence, without any warranty. For any question or suggestion, write to the ' +
+                                'creator.'
                             }
                             id="unifiscratch.splash.license"
                         />
