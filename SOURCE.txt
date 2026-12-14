@@ -1,4 +1,4 @@
 Unifyscratch source code: https://github.com/raulgarcia95/unifyscratch
-Built from commit: 1fbc7526fac28a4f3ceb20a023d036acb05f4bd0
+Built from commit: 35838bbd22e0360626cc93ee11429ae3d131c626
 License: AGPL-3.0, without any warranty. Third-party licences and credits: THIRD_PARTY_NOTICES.md
 Unifyscratch is not an official Scratch product and is not endorsed by the Scratch Foundation or MIT.
