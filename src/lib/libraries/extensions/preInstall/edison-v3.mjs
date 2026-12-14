@@ -13,6 +13,13 @@
 // Order number = id * 4096 + command * 256 + value (always below 32768 so it
 // fits EdPy integers). Every movement carries its own distance or angle, so
 // the robot stops by itself; the red flag uses the firmware's STOP_USER_PROGRAM.
+//
+// Edison V3 does not turn its wheels while the USB cable is plugged in
+// (Microbric states it in the USB window of the EdPy V3 app). So the live link
+// covers LEDs, sound and sensors, and the movement blocks say so at once instead
+// of waiting for a movement that never ends. To drive, the «program Edison»
+// button turns the sprite's blocks into an EdPy program (edison-edpy.mjs) that
+// runs on the robot without the cable.
 import {bindSafetyEvents, boundedNumber} from './micropython-transport.mjs';
 import {msg} from './unifiscratch-extra-hardware.mjs';
 import {deviceIconURL} from './device-icons.mjs';
@@ -20,6 +27,7 @@ import {openSetupGuide} from '../setup-guides.mjs';
 import {actionButton} from './action-buttons.mjs';
 import {tr} from './runtime-texts.mjs';
 import {blockIconURL} from './block-icons.mjs';
+import {edisonTargetOf, scratchToEdPy} from './edison-edpy.mjs';
 
 export const EDISON_VENDOR_ID = 0x16d0;
 export const EDISON_PRODUCT_ID = 0x1207;
@@ -56,6 +64,11 @@ export const encodeOrder = (id, command, value) => {
 
 const command = (code, b2 = 0, b3 = 0, b4 = 0, b5 = 0) => new Uint8Array([HEADER, code, b2, b3, b4, b5, 0, 0]);
 export const dataOutPacket = value => command(USB.dataOut, value & 0xff, (value >> 8) & 0xff, (value >> 16) & 0xff, (value >> 24) & 0xff);
+
+export const wheelsNeedProgram = () => tr(
+    'With the USB cable plugged in, Edison does not turn its wheels (Microbric design). Press «program Edison» to load the blocks on the robot and run them without the cable.',
+    'Con el cable USB conectado, el Edison no mueve las ruedas (así lo diseñó Microbric). Pulsa «programar Edison» para cargar los bloques en el robot y ejecutarlos sin cable.',
+    'Amb el cable USB connectat, l’Edison no mou les rodes (així ho va dissenyar Microbric). Prem «programa l’Edison» per carregar els blocs al robot i executar-los sense cable.');
 
 const cancelled = () => new Error(tr('Command cancelled because Edison was stopped.', 'Orden cancelada por la parada de Edison.', 'Ordre cancel·lada per l’aturada de l’Edison.'));
 
@@ -284,6 +297,7 @@ const own = (table, key) => (Object.prototype.hasOwnProperty.call(table, key) ? 
 
 const blockClass = class EdisonV3 {
     constructor (runtime) {
+        this.runtime = runtime;
         this.link = new EdisonLink(name);
         bindSafetyEvents(runtime, this.link);
     }
@@ -299,7 +313,8 @@ const blockClass = class EdisonV3 {
             menuIconURI: blockIconURL('edisonV3'),
             blocks: [
                 ...actionButton('showHelp', t('showHelp', 'how to connect Edison (help)')),
-                ...actionButton('connect', t('connect', 'connect Edison V3 by USB')),
+                ...actionButton('connect', t('connect', 'connect Edison V3 by USB (live: lights, sound, sensors)')),
+                ...actionButton('programRobot', t('programRobot', 'program Edison to run without the cable')),
                 {opcode: 'disconnect', blockType: 'command', text: t('disconnect', 'disconnect Edison')},
                 {opcode: 'isConnected', blockType: 'Boolean', text: t('connected', 'Edison connected?')},
                 {opcode: 'connectionError', blockType: 'reporter', text: msg('connectionError', 'last connection error')},
@@ -392,6 +407,30 @@ const blockClass = class EdisonV3 {
         openSetupGuide(id);
     }
 
+    // Opens the window with the EdPy program made from the sprite's blocks.
+    programRobot (args, util) {
+        const editing = util && util.target;
+        const target = editing && Object.values(editing.blocks._blocks || {}).some(block => block && String(block.opcode).startsWith(`${id}_`)) ?
+            editing : edisonTargetOf(this.runtime);
+        const result = target ? scratchToEdPy(target.blocks._blocks) : {
+            code: '',
+            problems: [tr('Build the program with the Edison blocks under «when green flag clicked» first.', 'Primero monta el programa con los bloques del Edison debajo de «al hacer clic en la bandera verde».', 'Primer munta el programa amb els blocs de l’Edison sota «quan es faci clic a la bandera verda».')]
+        };
+        openSetupGuide(`${id}Program`, {program: result});
+        return result;
+    }
+
+    // Live over USB the wheels stay still: say so instead of waiting for them.
+    noWheels () {
+        this.link.lastError = wheelsNeedProgram();
+        if (!this.warnedWheels && typeof window !== 'undefined' && typeof window.alert === 'function') {
+            this.warnedWheels = true;
+            const text = this.link.lastError;
+            setTimeout(() => window.alert(text), 0); // eslint-disable-line no-alert
+        }
+        return Promise.resolve();
+    }
+
     connect () {
         return this.link.connect();
     }
@@ -413,7 +452,7 @@ const blockClass = class EdisonV3 {
         if (!code) throw new Error(tr('Invalid direction.', 'Dirección no válida.', 'Direcció no vàlida.'));
         const cm = Math.round(Math.abs(boundedNumber(args.DISTANCE, -MAX_CM, MAX_CM)));
         if (cm === 0) return Promise.resolve();
-        return this.link.order(code, cm);
+        return this.noWheels();
     }
 
     turn (args) {
@@ -422,7 +461,7 @@ const blockClass = class EdisonV3 {
         // The bridge doubles the value: 0-180 covers 0-360 degrees.
         const half = Math.round(Math.abs(boundedNumber(args.DEGREES, -360, 360)) / 2);
         if (half === 0) return Promise.resolve();
-        return this.link.order(code, half);
+        return this.noWheels();
     }
 
     stop () {
@@ -479,7 +518,7 @@ const entry = {
     collaborator: 'Microbric / Unifyscratch',
     iconURL,
     insetIconURL: iconURL,
-    description: msg('edisonV3.description', 'USB control of Edison V3 through a bridge program loaded once with EdPy: moves, spins, LEDs, beep and sensors.'),
+    description: msg('edisonV3.description', 'Live by USB (lights, sound and sensors) or programmed to drive on its own without the cable.'),
     tags: ['device', 'hardware'],
     featured: true,
     disabled: false,

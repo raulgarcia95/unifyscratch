@@ -115,3 +115,17 @@
 .error {
     color: #b91c1c;
 }
+
+.code {
+    max-height: 14rem;
+    overflow: auto;
+    margin: .75rem 0;
+    padding: .6rem .8rem;
+    border-radius: .25rem;
+    background: #f1f5f9;
+    font-family: monospace;
+    font-size: .8rem;
+    line-height: 1.4;
+    white-space: pre;
+    user-select: text;
+}

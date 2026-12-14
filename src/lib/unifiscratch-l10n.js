@@ -301,9 +301,10 @@ const newExtensionTexts = {
     'ed1Board.down': ['down', 'abajo', 'avall'],
     'ed1Board.clockwise': ['clockwise', 'sentido horario', 'sentit horari'],
     'ed1Board.counterclockwise': ['counter-clockwise', 'sentido antihorario', 'sentit antihorari'],
-    'edisonV3.description': ['USB control of Edison V3 through a bridge program loaded once with EdPy: moves, spins, LEDs, beep and sensors.', 'Control USB de Edison V3 mediante un programa puente cargado una vez con EdPy: avances, giros, LED, pitido y sensores.', 'Control USB d’Edison V3 amb un programa pont carregat una vegada amb EdPy: avanços, girs, LED, xiulet i sensors.'],
+    'edisonV3.description': ['Live by USB (lights, sound and sensors) or programmed to drive on its own without the cable.', 'En vivo por USB (luces, sonido y sensores) o programado para moverse solo, sin cable.', 'En viu per USB (llums, so i sensors) o programat per moure’s sol, sense cable.'],
     'edisonV3.showHelp': ['how to connect Edison (help)', 'cómo conectar Edison (ayuda)', 'com connectar Edison (ajuda)'],
-    'edisonV3.connect': ['connect Edison V3 by USB', 'conectar Edison V3 por USB', 'connecta Edison V3 per USB'],
+    'edisonV3.connect': ['connect Edison V3 by USB (live: lights, sound, sensors)', 'conectar Edison V3 por USB (en vivo: luces, sonido, sensores)', 'connecta Edison V3 per USB (en viu: llums, so, sensors)'],
+    'edisonV3.programRobot': ['program Edison to run without the cable', 'programar Edison para que funcione sin cable', 'programa l’Edison perquè funcioni sense cable'],
     'edisonV3.disconnect': ['disconnect Edison', 'desconectar Edison', 'desconnecta Edison'],
     'edisonV3.connected': ['Edison connected?', '¿Edison conectado?', 'Edison connectat?'],
     'edisonV3.move': ['move [DIRECTION] [DISTANCE] cm', 'mover [DIRECTION] [DISTANCE] cm', 'mou [DIRECTION] [DISTANCE] cm'],
@@ -356,6 +357,7 @@ const setupGuideTexts = {
     title: ['Prepare {name}', 'Preparar {name}', 'Preparar {name}'],
     copied: ['Copied. Now paste it where the guide says.', 'Copiado. Ahora pégalo donde indica la guía.', 'Copiat. Ara enganxa’l on indica la guia.'],
     copyFailed: ['It could not be copied. Download the file instead.', 'No se ha podido copiar. Descarga el archivo.', 'No s’ha pogut copiar. Descarrega el fitxer.'],
+    copyProgramFailed: ['It could not be copied. Select the text below and copy it by hand.', 'No se ha podido copiar. Selecciona el texto de abajo y cópialo a mano.', 'No s’ha pogut copiar. Selecciona el text de sota i copia’l a mà.'],
     close: ['Understood', 'Entendido', 'Entesos']
 };
 const newExtensionMessages = language => {

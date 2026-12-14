@@ -10,9 +10,9 @@
 
 export const SETUP_GUIDE_EVENT = 'unifiscratch-setup-guide';
 
-export const openSetupGuide = id => {
+export const openSetupGuide = (id, extra = {}) => {
     if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
-        window.dispatchEvent(new CustomEvent(SETUP_GUIDE_EVENT, {detail: {id}}));
+        window.dispatchEvent(new CustomEvent(SETUP_GUIDE_EVENT, {detail: {...extra, id}}));
     }
 };
 
@@ -144,29 +144,30 @@ const makeblockGuide = (name, usb, bluetooth) => ({
 const guides = {
     edisonV3: {
         name: 'Edison V3',
-        intro: ['Edison needs a small bridge program. You only load it once; it stays on the robot until you load another program.', 'Edison necesita un pequeño programa puente. Solo hay que cargarlo una vez: se queda en el robot hasta que cargues otro programa.', 'Edison necessita un petit programa pont. Només cal carregar-lo una vegada: es queda al robot fins que en carreguis un altre.'],
+        intro: ['Edison V3 can be used in two ways. Live, connected by USB to the computer (the main way): Scratch turns its lights on, makes it beep and reads its sensors at once. With the USB cable plugged in, Edison does not turn its wheels (Microbric designed it so), so to make it drive use the «program Edison» button: it loads your blocks on the robot and Edison runs them on its own, without the cable.', 'El Edison V3 se puede usar de dos maneras. En vivo, conectado por USB al ordenador (la forma principal): Scratch enciende sus luces, lo hace pitar y lee sus sensores al momento. Con el cable USB conectado el Edison no mueve las ruedas (así lo diseñó Microbric), así que para que se desplace usa el botón «programar Edison»: carga tus bloques en el robot y el Edison los ejecuta solo, sin cable.', 'L’Edison V3 es pot fer servir de dues maneres. En viu, connectat per USB a l’ordinador (la forma principal): Scratch encén els seus llums, el fa xiular i llegeix els seus sensors a l’instant. Amb el cable USB connectat l’Edison no mou les rodes (així ho va dissenyar Microbric), de manera que perquè es desplaci fes servir el botó «programa l’Edison»: carrega els teus blocs al robot i l’Edison els executa sol, sense cable.'],
         actions: [
             {type: 'copy', path: BRIDGE_PATH, label: ['Copy bridge program', 'Copiar programa puente', 'Copiar el programa pont']},
             {type: 'download', path: BRIDGE_PATH, file: BRIDGE_FILE, label: ['Download bridge program', 'Descargar programa puente', 'Descarregar el programa pont']},
             {type: 'link', href: EDPY_URL, label: ['Open EdPy V3', 'Abrir EdPy V3', 'Obrir EdPy V3']}
         ],
         sections: [
-            {title: FIRST_TIME,
+            {title: ['1. Live by USB: load the bridge program (only once)', '1. En vivo por USB: cargar el programa puente (solo una vez)', '1. En viu per USB: carregar el programa pont (només una vegada)'],
                 steps: [
                     ['Press «Copy bridge program» (or download it).', 'Pulsa «Copiar programa puente» (o descárgalo).', 'Prem «Copiar el programa pont» (o descarrega’l).'],
                     [`Open [EdPy V3](${EDPY_URL}), delete all the code in the editor and paste the bridge program.`, `Abre [EdPy V3](${EDPY_URL}), borra todo el código del editor y pega el programa puente.`, `Obre [EdPy V3](${EDPY_URL}), esborra tot el codi de l’editor i enganxa el programa pont.`],
                     ['Switch Edison on and connect it to the computer with the USB cable.', 'Enciende el Edison y conéctalo al ordenador con el cable USB.', 'Encén l’Edison i connecta’l a l’ordinador amb el cable USB.'],
                     ['Press «Program Edison», then «Connect Edison» and choose Edison V3 in the browser window. Press «Download program» and wait until it finishes.', 'Pulsa «Program Edison», después «Connect Edison» y elige Edison V3 en la ventana del navegador. Pulsa «Download program» y espera a que termine.', 'Prem «Program Edison», després «Connect Edison» i tria Edison V3 a la finestra del navegador. Prem «Download program» i espera que acabi.'],
-                    ['Close the EdPy tab: only one page at a time can use Edison.', 'Cierra la pestaña de EdPy: solo una página a la vez puede usar el Edison.', 'Tanca la pestanya d’EdPy: només una pàgina alhora pot fer servir l’Edison.']
+                    ['Close the EdPy tab: only one page at a time can use Edison.', 'Cierra la pestaña de EdPy: solo una página a la vez puede usar el Edison.', 'Tanca la pestanya d’EdPy: només una pàgina alhora pot fer servir l’Edison.'],
+                    ['In Unifyscratch press «connect Edison V3 by USB» and choose Edison. Lights, beep and sensors answer at once; the movement blocks only remind you to use «program Edison».', 'En Unifyscratch pulsa «conectar Edison V3 por USB» y elige el Edison. Luces, pitido y sensores responden al momento; los bloques de movimiento solo te recuerdan que uses «programar Edison».', 'A Unifyscratch prem «connecta Edison V3 per USB» i tria l’Edison. Llums, xiulet i sensors responen a l’instant; els blocs de moviment només et recorden que facis servir «programa l’Edison».']
                 ]},
-            {title: EVERY_TIME,
+            {title: ['2. On its own, without the cable: program Edison', '2. Solo, sin cable: programar el Edison', '2. Sol, sense cable: programar l’Edison'],
                 steps: [
-                    ['Connect Edison by USB and switch it on. Use Chrome or Edge.', 'Conecta el Edison por USB y enciéndelo. Usa Chrome o Edge.', 'Connecta l’Edison per USB i encén-lo. Fes servir Chrome o Edge.'],
-                    ['Press the button «connect Edison V3 by USB» and choose Edison in the browser window. Edison beeps when it is ready.', 'Pulsa el botón «conectar Edison V3 por USB» y elige el Edison en la ventana del navegador. El Edison pita cuando está listo.', 'Prem el botó «connecta Edison V3 per USB» i tria l’Edison a la finestra del navegador. L’Edison xiula quan està a punt.'],
-                    ['Try it on a table: each block moves at most 30 cm or 360°. The red flag stops Edison. If you press the square button on the robot, connect again.', 'Pruébalo sobre una mesa: cada bloque mueve como máximo 30 cm o 360°. La bandera roja detiene el Edison. Si pulsas el botón cuadrado del robot, vuelve a conectar.', 'Prova’l sobre una taula: cada bloc mou com a màxim 30 cm o 360°. La bandera vermella atura l’Edison. Si prems el botó quadrat del robot, torna a connectar.']
+                    ['Build the program with the Edison blocks under «when green flag clicked» (loops, waits, conditions and variables are allowed).', 'Monta el programa con los bloques del Edison debajo de «al hacer clic en la bandera verde» (se pueden usar bucles, esperas, condiciones y variables).', 'Munta el programa amb els blocs de l’Edison sota «quan es faci clic a la bandera verda» (es poden fer servir bucles, esperes, condicions i variables).'],
+                    ['Press «program Edison to run without the cable», copy the program it shows and load it with EdPy V3 as in part 1.', 'Pulsa «programar Edison para que funcione sin cable», copia el programa que aparece y cárgalo con EdPy V3 como en la parte 1.', 'Prem «programa l’Edison perquè funcioni sense cable», copia el programa que apareix i carrega’l amb EdPy V3 com a la part 1.'],
+                    ['Unplug the USB cable, put Edison on the floor and press the triangle button to start (square to stop). To use it live again, load the bridge program again.', 'Desconecta el cable USB, deja el Edison en el suelo y pulsa el botón triángulo para empezar (cuadrado para parar). Para volver a usarlo en vivo, vuelve a cargar el programa puente.', 'Desconnecta el cable USB, deixa l’Edison a terra i prem el botó triangle per començar (quadrat per aturar). Per tornar a fer-lo servir en viu, torna a carregar el programa pont.']
                 ]}
         ],
-        note: ['If Edison does not answer, load the bridge program again with EdPy and check the «last connection error» block.', 'Si el Edison no responde, vuelve a cargar el programa puente con EdPy y mira el bloque «último error de conexión».', 'Si l’Edison no respon, torna a carregar el programa pont amb EdPy i mira el bloc «últim error de connexió».']
+        note: ['If Edison does not answer live, load the bridge program again with EdPy, close the EdPy tab and check the «last connection error» block.', 'Si el Edison no responde en vivo, vuelve a cargar el programa puente con EdPy, cierra la pestaña de EdPy y mira el bloque «último error de conexión».', 'Si l’Edison no respon en viu, torna a carregar el programa pont amb EdPy, tanca la pestanya d’EdPy i mira el bloc «últim error de connexió».']
     },
     ed1Board: {
         name: 'ED1',
@@ -423,6 +424,33 @@ const guides = {
     wedo2: webBluetoothGuide('LEGO WeDo 2.0', PRESS_HUB),
     gdxfor: webBluetoothGuide('Go Direct Force & Acceleration', SWITCH_ON)
 };
+
+// Windows that show a program made from the blocks (opened with {program}).
+// They are not preparation guides, so they have no library card links.
+const programGuides = {
+    edisonV3Program: {
+        name: 'Edison V3',
+        title: ['Program Edison V3', 'Programar Edison V3', 'Programar l’Edison V3'],
+        intro: ['This is your green flag script written in EdPy, the language of Edison. Load it on the robot and it will run on its own, also with its wheels.', 'Este es tu programa de la bandera verde escrito en EdPy, el lenguaje del Edison. Cárgalo en el robot y funcionará solo, también con las ruedas.', 'Aquest és el teu programa de la bandera verda escrit en EdPy, el llenguatge de l’Edison. Carrega’l al robot i funcionarà sol, també amb les rodes.'],
+        actions: [
+            {type: 'copyProgram', label: ['Copy program', 'Copiar programa', 'Copiar el programa']},
+            {type: 'link', href: EDPY_URL, label: ['Open EdPy V3', 'Abrir EdPy V3', 'Obrir EdPy V3']}
+        ],
+        sections: [
+            {title: ['Load it on Edison', 'Cargarlo en el Edison', 'Carregar-lo a l’Edison'],
+                steps: [
+                    ['Press «Copy program».', 'Pulsa «Copiar programa».', 'Prem «Copiar el programa».'],
+                    ['If Unifyscratch is connected to Edison, press «disconnect Edison» first: only one page at a time can use it.', 'Si Unifyscratch está conectado al Edison, pulsa antes «desconectar Edison»: solo una página a la vez puede usarlo.', 'Si Unifyscratch està connectat a l’Edison, prem abans «desconnecta Edison»: només una pàgina alhora el pot fer servir.'],
+                    [`Open [EdPy V3](${EDPY_URL}), delete all the code in the editor and paste the program.`, `Abre [EdPy V3](${EDPY_URL}), borra todo el código del editor y pega el programa.`, `Obre [EdPy V3](${EDPY_URL}), esborra tot el codi de l’editor i enganxa el programa.`],
+                    ['Connect Edison by USB, press «Program Edison», «Connect Edison» and «Download program», and wait until it finishes.', 'Conecta el Edison por USB, pulsa «Program Edison», «Connect Edison» y «Download program», y espera a que termine.', 'Connecta l’Edison per USB, prem «Program Edison», «Connect Edison» i «Download program», i espera que acabi.'],
+                    ['Unplug the cable and press the triangle button on Edison to start; the square button stops it.', 'Desconecta el cable y pulsa el botón triángulo del Edison para empezar; el botón cuadrado lo para.', 'Desconnecta el cable i prem el botó triangle de l’Edison per començar; el botó quadrat l’atura.']
+                ]}
+        ],
+        note: ['Edison keeps this program until you load another one. To control it live again, load the bridge program again (help button).', 'El Edison guarda este programa hasta que cargues otro. Para volver a controlarlo en vivo, carga otra vez el programa puente (botón de ayuda).', 'L’Edison guarda aquest programa fins que en carreguis un altre. Per tornar a controlar-lo en viu, carrega un altre cop el programa pont (botó d’ajuda).'],
+        problemsTitle: ['The program cannot be made yet', 'Todavía no se puede crear el programa', 'Encara no es pot crear el programa']
+    }
+};
+export const programGuideFor = id => (Object.prototype.hasOwnProperty.call(programGuides, id) ? programGuides[id] : null);
 
 export const guideFor = id => (Object.prototype.hasOwnProperty.call(guides, id) ? guides[id] : null);
 export const guideIds = () => Object.keys(guides);

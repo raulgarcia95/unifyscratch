@@ -442,7 +442,7 @@ test('Edison order numbers fit EdPy integers', () => {
 
 test('Edison connects only after the bridge answers, clearing stale orders first', async () => {
     const {robot, device, requests} = edisonFixture();
-    await assert.rejects(robot.move({DIRECTION: 'forward', DISTANCE: 10}), /explícitamente/);
+    await assert.rejects(robot.beep(), /explícitamente/);
     assert.equal(requests(), 0);
     await robot.connect();
     assert.equal(robot.isConnected(), true);
@@ -462,13 +462,15 @@ test('Edison connects only after the bridge answers, clearing stale orders first
     await assert.rejects(boot.connect(), /actualización/);
 });
 
-test('Edison movements are bounded and sensors are decoded', async () => {
+test('Edison live by USB: no wheel orders (they would never finish), LEDs and sensors answer', async () => {
     const {robot, device} = edisonFixture({sensors: {1: 3, 2: 1, 3: 812, 5: 2, 6: 0}});
     await robot.connect();
+    // With the USB cable in, Edison's wheels do not turn: the blocks explain it at once.
     await robot.move({DIRECTION: 'backward', DISTANCE: 500});
     await robot.turn({SIDE: 'left', DEGREES: 1000});
+    assert.match(robot.connectionError(), /cable USB.*programar Edison/);
     await robot.setLeds({LEFT: 'off', RIGHT: 'on'});
-    assert.deepEqual(device.executed.slice(1), [[ORDER.backward, 30], [ORDER.spinLeft, 180], [ORDER.leds, 2]]);
+    assert.deepEqual(device.executed.slice(1), [[ORDER.leds, 2]]);
     assert.equal(await robot.obstacle({WHERE: 'ahead'}), true);
     assert.equal(await robot.obstacle({WHERE: 'left'}), false);
     assert.equal(await robot.onBlack(), true);
@@ -483,8 +485,8 @@ test('Edison movements are bounded and sensors are decoded', async () => {
 test('Edison red flag stops the program in firmware and re-arms the bridge without replaying orders', async () => {
     const {robot, device, runtime} = edisonFixture();
     await robot.connect();
-    device.hold = true; // the robot is still driving
-    const moving = robot.move({DIRECTION: 'forward', DISTANCE: 20});
+    device.hold = true; // the robot is still busy
+    const moving = robot.beep();
     await tick();
     runtime.emit('PROJECT_STOP_ALL');
     await assert.rejects(moving, /cancelada/);
@@ -494,7 +496,7 @@ test('Edison red flag stops the program in firmware and re-arms the bridge witho
     assert.deepEqual(afterStop.slice(0, 3), [[0x16], ['data', 0], [0x15]]);
     device.hold = false;
     // The order cut off by the stop is not executed when the bridge restarts.
-    assert.equal(device.executed.some(([code]) => code === ORDER.forward), false);
+    assert.equal(device.executed.some(([code]) => code === ORDER.beep), false);
     await robot.beep();
     assert.deepEqual(device.executed.at(-1), [ORDER.beep, 0]);
     await robot.disconnect();
@@ -515,4 +517,114 @@ test('Edison square-button stop and USB loss require an explicit reconnection', 
     assert.match(robot.connectionError(), /USB/);
     await assert.rejects(robot.beep(), /explícitamente/);
     assert.equal(requests(), 2);
+});
+
+// ---------- Edison V3: blocks to EdPy for running without the cable ----------
+
+// Minimal block graph in the VM's format: one script under the green flag.
+const edisonScript = list => {
+    const blocks = {};
+    let n = 0;
+    const add = (opcode, extra = {}) => {
+        const id = `b${++n}`;
+        blocks[id] = {id, opcode, next: null, parent: null, topLevel: false, inputs: {}, fields: {}, ...extra};
+        return id;
+    };
+    const number = value => add('math_number', {fields: {NUM: {name: 'NUM', value}}, shadow: true});
+    const menu = (name, value) => add(`edisonV3_menu_${name}`, {fields: {[name]: {name, value}}, shadow: true});
+    const input = (name, id) => ({name, block: id, shadow: id});
+    const helpers = {add, number, menu, input, blocks};
+    const hat = add('event_whenflagclicked', {topLevel: true});
+    let previous = hat;
+    list(helpers).forEach(id => {
+        blocks[previous].next = id;
+        blocks[id].parent = previous;
+        previous = id;
+    });
+    return blocks;
+};
+
+test('Edison green flag script becomes an EdPy program with drives, loops and sensors', async () => {
+    const {scratchToEdPy} = await import('../../src/lib/libraries/extensions/preInstall/edison-edpy.mjs');
+    const blocks = edisonScript(({add, number, menu, input}) => {
+        const obstacle = add('edisonV3_obstacle', {inputs: {WHERE: input('WHERE', menu('obstacles', 'ahead'))}});
+        const turn = add('edisonV3_turn', {inputs: {SIDE: input('SIDE', menu('sides', 'left')), DEGREES: input('DEGREES', number('90'))}});
+        const move = add('edisonV3_move', {inputs: {DIRECTION: input('DIRECTION', menu('directions', 'forward')), DISTANCE: input('DISTANCE', number('-20'))}});
+        const ifElse = add('control_if_else', {inputs: {CONDITION: {name: 'CONDITION', block: obstacle, shadow: null},
+            SUBSTACK: {name: 'SUBSTACK', block: turn, shadow: null}, SUBSTACK2: {name: 'SUBSTACK2', block: move, shadow: null}}});
+        const forever = add('control_forever', {inputs: {SUBSTACK: {name: 'SUBSTACK', block: ifElse, shadow: null}}});
+        return [
+            add('edisonV3_connect'),
+            add('edisonV3_setLeds', {inputs: {LEFT: input('LEFT', menu('onOff', 'on')), RIGHT: input('RIGHT', menu('onOff', 'off'))}}),
+            add('control_wait', {inputs: {DURATION: input('DURATION', number('1.5'))}}),
+            add('edisonV3_beep'),
+            forever
+        ];
+    });
+    const {code, problems} = scratchToEdPy(blocks);
+    assert.deepEqual(problems, []);
+    const lines = code.split('\n');
+    assert.equal(lines.filter(line => line === 'import Ed').length, 1);
+    assert.ok(lines.includes('Ed.EdisonVersion = Ed.V3'));
+    assert.ok(lines.includes('Ed.DistanceUnits = Ed.CM'));
+    assert.ok(lines.includes('Ed.ObstacleDetectionBeam(Ed.ON)'));
+    const body = lines.slice(lines.indexOf('Ed.LeftLed(Ed.ON)'));
+    assert.deepEqual(body.filter(Boolean), [
+        'Ed.LeftLed(Ed.ON)',
+        'Ed.RightLed(Ed.OFF)',
+        'Ed.TimeWait(1500, Ed.TIME_MILLISECONDS)',
+        'Ed.PlayBeep()',
+        'while True:',
+        '    if (Ed.ReadObstacleDetection() == Ed.OBSTACLE_AHEAD):',
+        '        Ed.Drive(Ed.SPIN_LEFT, Ed.SPEED_5, 90)',
+        '    else:',
+        // A negative distance drives the other way.
+        '        Ed.Drive(Ed.BACKWARD, Ed.SPEED_5, 20)'
+    ]);
+});
+
+test('Edison program uses variables and reports blocks it cannot convert', async () => {
+    const {scratchToEdPy} = await import('../../src/lib/libraries/extensions/preInstall/edison-edpy.mjs');
+    const variable = {VARIABLE: {name: 'VARIABLE', id: 'v1', value: 'vueltas'}};
+    const blocks = edisonScript(({add, number, input}) => {
+        const read = add('data_variable', {fields: variable});
+        const sum = add('operator_add', {inputs: {NUM1: {name: 'NUM1', block: read, shadow: null}, NUM2: input('NUM2', number('2'))}});
+        return [
+            add('data_setvariableto', {fields: variable, inputs: {VALUE: input('VALUE', number('3'))}}),
+            add('control_repeat', {inputs: {TIMES: {name: 'TIMES', block: sum, shadow: null}}})
+        ];
+    });
+    const ok = scratchToEdPy(blocks);
+    assert.deepEqual(ok.problems, []);
+    assert.match(ok.code, /^var1 = 0 {2}# vueltas$/m);
+    assert.match(ok.code, /^var1 = 3$/m);
+    assert.match(ok.code, /^for i0 in range\(\(var1 \+ 2\)\):\n {4}Ed\.TimeWait\(10, Ed\.TIME_MILLISECONDS\)$/m);
+
+    const bad = edisonScript(({add}) => [add('looks_say'), add('edisonV3_beep')]);
+    const result = scratchToEdPy(bad);
+    assert.equal(result.code, '');
+    assert.match(result.problems[0], /«looks_say»/);
+    assert.match(scratchToEdPy({}).problems[0], /bandera verde/);
+    const reporterInMenu = edisonScript(({add, number, input}) => [
+        add('edisonV3_move', {inputs: {DIRECTION: {name: 'DIRECTION', block: number('1'), shadow: null}, DISTANCE: input('DISTANCE', number('5'))}})
+    ]);
+    assert.match(scratchToEdPy(reporterInMenu).problems[0], /menú/);
+});
+
+test('Edison «program» button opens the program window with the sprite\'s code', () => {
+    const blocks = edisonScript(({add}) => [add('edisonV3_beep')]);
+    const opened = [];
+    const target = new EventTarget();
+    target.addEventListener(SETUP_GUIDE_EVENT, event => opened.push(event.detail));
+    Object.defineProperty(globalThis, 'window', {configurable: true, value: target});
+    try {
+        const robot = new Edison(new EventEmitter());
+        robot.programRobot({}, {target: {blocks: {_blocks: blocks}}});
+    } finally {
+        delete globalThis.window;
+    }
+    assert.equal(opened.length, 1);
+    assert.equal(opened[0].id, 'edisonV3Program');
+    assert.deepEqual(opened[0].program.problems, []);
+    assert.match(opened[0].program.code, /^Ed\.PlayBeep\(\)$/m);
 });
