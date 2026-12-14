@@ -1,5 +1,6 @@
 import './spanish-locale.mjs';
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
 import {
@@ -253,7 +254,11 @@ test('no robot or board remains as a disabled information card', () => {
 // ---------- Edison V3: simulated WebUSB firmware running the bridge ----------
 
 class FakeEdison {
-    constructor ({bridge = true, bootloader = false, sensors = {}} = {}) {
+    constructor ({bridge = true, bootloader = false, sensors = {}, acceptsPrograms = true, firmware = 'v1.5.0'} = {}) {
+        this.acceptsPrograms = acceptsPrograms;
+        this.firmware = firmware;
+        this.expecting = null;
+        this.programs = [];
         this.opened = false;
         this.configuration = null;
         this.bridge = bridge;
@@ -282,14 +287,40 @@ class FakeEdison {
         return new Promise((resolve, reject) => this.readers.push({resolve, reject}));
     }
     async transferOut (endpoint, packet) {
+        assert.equal(endpoint, 1);
+        // After a 0x14 header, the next transfer is the whole program.
+        if (this.expecting) {
+            const {size, sum} = this.expecting;
+            this.expecting = null;
+            const program = Uint8Array.from(packet);
+            let check = 0;
+            program.forEach((byte, index) => {
+                check ^= index % 2 === 0 ? byte : byte << 8;
+            });
+            const ok = this.acceptsPrograms && program.length === size && check === sum;
+            this.log.push(['program', program.length]);
+            if (ok) {
+                this.programs.push(program);
+                this.bridge = true; // in this simulation any stored program is the bridge
+            }
+            this.push([0x58, 0x14, ok ? 1 : 0, 0, 0, 0, 0, 0]);
+            return;
+        }
         const [header, code] = packet;
         assert.equal(header, 0x58);
         assert.equal(packet.length, 8);
+        if (code === 0x14) {
+            this.log.push([0x14]);
+            this.expecting = {size: packet[2] + (packet[3] << 8), sum: packet[5] + (packet[6] << 8)};
+            this.push([0x58, 0x14, 0, 0, 0, 0, 0, 0]);
+            return;
+        }
         this.log.push(code === 0x17 ? ['data', new DataView(packet.buffer).getInt32(2, true)] : [code]);
         if (code === 0x10) {
-            const version = 'v0.3.0';
-            this.push([0x58, 0x10, this.bootloader ? 0 : 2, 8, ...[...version].map(c => c.charCodeAt(0)), 0, 0,
-                ...[...version].map(c => c.charCodeAt(0)), 0, 0]);
+            const boot = 'v1.2.0';
+            const app = this.firmware;
+            const field = text => [...text].map(c => c.charCodeAt(0)).concat(Array(8 - text.length).fill(0));
+            this.push([0x58, 0x10, this.bootloader ? 0 : 2, 8, ...field(boot), ...field(app)]);
             return;
         }
         this.push([0x58, code, 1, 0, 0, 0, 0, 0]);
@@ -453,9 +484,10 @@ test('Edison connects only after the bridge answers, clearing stale orders first
     assert.equal(device.log.at(-1)[0], 0x16);
     assert.equal(device.opened, false);
 
-    const {robot: noBridge} = edisonFixture({bridge: false});
-    noBridge.link.timeout = 50;
-    await assert.rejects(Promise.race([noBridge.connect(), new Promise((r, j) => setTimeout(() => j(new Error('slow')), 5000))]), /puente/);
+    // A robot without the bridge that refuses programs: the connection fails with a clear message.
+    const {robot: noBridge} = edisonFixture({bridge: false, acceptsPrograms: false});
+    noBridge.link.pingTimeout = 50;
+    await assert.rejects(Promise.race([noBridge.connect(), new Promise((r, j) => setTimeout(() => j(new Error('slow')), 5000))]), /no ha aceptado/);
     assert.equal(noBridge.isConnected(), false);
 
     const {robot: boot} = edisonFixture({bootloader: true});
@@ -516,7 +548,8 @@ test('Edison square-button stop and USB loss require an explicit reconnection', 
     assert.equal(robot.isConnected(), false);
     assert.match(robot.connectionError(), /USB/);
     await assert.rejects(robot.beep(), /explícitamente/);
-    assert.equal(requests(), 2);
+    // After the square button the robot was still open, so no new picker.
+    assert.equal(requests(), 1);
 });
 
 // ---------- Edison V3: blocks to EdPy for running without the cable ----------
@@ -627,4 +660,59 @@ test('Edison «program» button opens the program window with the sprite\'s code
     assert.equal(opened[0].id, 'edisonV3Program');
     assert.deepEqual(opened[0].program.problems, []);
     assert.match(opened[0].program.code, /^Ed\.PlayBeep\(\)$/m);
+});
+
+test('Edison without the bridge gets it loaded by Unifyscratch, as Microbric\'s compiler would make it', async () => {
+    const {robot, device} = edisonFixture({bridge: false});
+    robot.link.pingTimeout = 50;
+    await robot.connect();
+    assert.equal(robot.isConnected(), true);
+    assert.equal(device.programs.length, 1);
+    // Same bytes as the official compiler service answered for the bridge.
+    const official = readFileSync(new URL('../fixtures/edison-mpy/puente.microbric', import.meta.url));
+    assert.equal(Buffer.from(device.programs[0]).toString('hex'), official.toString('hex'));
+    // Stop, header, program; then the bridge is started and answers.
+    const upload = device.log.findIndex(entry => entry[0] === 0x14);
+    assert.deepEqual(device.log.slice(upload - 1, upload + 2), [[0x16], [0x14], ['program', official.length]]);
+    await robot.beep();
+    assert.deepEqual(device.executed.at(-1), [ORDER.beep, 0]);
+    await robot.disconnect();
+});
+
+test('Edison bridge source in the extension is the published bridge file', async () => {
+    const {BRIDGE_SOURCE} = await import('../../src/lib/libraries/extensions/preInstall/edison-bridge-source.mjs');
+    assert.equal(BRIDGE_SOURCE, readFileSync(new URL('../../static/extensions/edison/unifyscratch-puente-edison-v3.py', import.meta.url), 'utf8'));
+});
+
+test('Edison «program» window loads the blocks on the robot over USB and frees the cable', async () => {
+    const {programHeader, programChecksum, edisonProgramBytes} = await import('../../src/lib/libraries/extensions/preInstall/edison-v3.mjs');
+    assert.equal(programChecksum([0x01, 0x02, 0x03]), 0x0201 ^ 0x03);
+    assert.deepEqual([...programHeader(Uint8Array.from([1, 2, 3]))], [0x58, 0x14, 3, 0, 0, 0x02, 0x02, 0]);
+    const blocks = edisonScript(({add}) => [add('edisonV3_beep')]);
+    const opened = [];
+    const target = new EventTarget();
+    target.addEventListener(SETUP_GUIDE_EVENT, event => opened.push(event.detail));
+    Object.defineProperty(globalThis, 'window', {configurable: true, value: target});
+    const {robot, device} = edisonFixture();
+    try {
+        robot.programRobot({}, {target: {blocks: {_blocks: blocks}}});
+    } finally {
+        delete globalThis.window;
+    }
+    const {program} = opened[0];
+    assert.equal(typeof program.upload, 'function');
+    const size = await program.upload();
+    assert.equal(device.programs.length, 1);
+    assert.equal(size, device.programs[0].length);
+    assert.deepEqual([...device.programs[0]], [...edisonProgramBytes(program.code)]);
+    // The robot is released so it can be unplugged, and the live link is off.
+    assert.equal(device.opened, false);
+    assert.equal(robot.isConnected(), false);
+    // An older firmware gets every name written in full.
+    const {device: old, robot: oldRobot} = edisonFixture({firmware: 'v1.4.0'});
+    await oldRobot.link.uploadProgram(program.code);
+    assert.ok(Buffer.from(old.programs[0]).toString('latin1').includes('PlayBeep\0'));
+    // A program the robot refuses gives a message.
+    const {robot: refusing} = edisonFixture({acceptsPrograms: false});
+    await assert.rejects(refusing.link.uploadProgram(program.code), /no ha aceptado/);
 });

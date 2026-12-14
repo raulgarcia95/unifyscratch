@@ -1,11 +1,15 @@
 /* eslint-disable max-len */
 // Edison V3 (Microbric) over WebUSB.
 //
-// Edison V3 runs programs compiled by Microbric's EdPy/EdScratch servers, so
-// Unifyscratch cannot build them itself. Instead the robot runs a small EdPy
-// "bridge" (static/extensions/edison/unifyscratch-puente-edison-v3.py), loaded
-// once with the official app https://www.edpyapp.com/v3/. The bridge reads
-// numbers sent over USB with Ed.ReadUSB() and answers with Ed.WriteUSB().
+// Edison V3 runs MicroPython programs. Unifyscratch makes them itself: the
+// blocks become EdPy text (edison-edpy.mjs), which its own compiler turns into
+// the bytes Edison runs (edison-mpy.mjs), and they are stored on the robot over
+// USB with the same commands as Microbric's app. No other application is needed.
+//
+// For live use, the robot runs a small EdPy "bridge"
+// (static/extensions/edison/unifyscratch-puente-edison-v3.py), which Unifyscratch
+// loads itself the first time. The bridge reads numbers sent over USB with
+// Ed.ReadUSB() and answers with Ed.WriteUSB().
 //
 // USB framing (vendor 0x16D0, product 0x1207, endpoint 1, 8-byte commands
 // starting with 0x58) is the one used by Microbric's own web app.
@@ -28,12 +32,16 @@ import {actionButton} from './action-buttons.mjs';
 import {tr} from './runtime-texts.mjs';
 import {blockIconURL} from './block-icons.mjs';
 import {edisonTargetOf, scratchToEdPy} from './edison-edpy.mjs';
+import {compileEdPy} from './edison-mpy.mjs';
+import {EDISON_FIRMWARE, EDISON_MAX_PROGRAM} from './edison-names.mjs';
+import {BRIDGE_SOURCE} from './edison-bridge-source.mjs';
 
 export const EDISON_VENDOR_ID = 0x16d0;
 export const EDISON_PRODUCT_ID = 0x1207;
 const HEADER = 0x58;
 const USB = {
     firmwareVersion: 0x10,
+    putUserProgram: 0x14,
     runProgram: 0x15,
     stopProgram: 0x16,
     dataOut: 0x17,
@@ -44,12 +52,9 @@ const STATE_PROGRAM_COMPLETE = 3;
 export const BRIDGE_ID = 3001;
 export const BRIDGE_FILE = 'unifyscratch-puente-edison-v3.py';
 const bridgeHelp = () => tr(
-    `Load the bridge program ${BRIDGE_FILE} on Edison with https://www.edpyapp.com/v3/ ` +
-        '(program button) and connect again. Press the «how to connect Edison» button to see the steps.',
-    `Carga en el Edison el programa puente ${BRIDGE_FILE} con https://www.edpyapp.com/v3/ ` +
-        '(botón de programar) y vuelve a conectar. Pulsa el botón «cómo conectar Edison» para ver los pasos.',
-    `Carrega a l’Edison el programa pont ${BRIDGE_FILE} amb https://www.edpyapp.com/v3/ ` +
-        '(botó de programar) i torna a connectar. Prem el botó «com connectar Edison» per veure els passos.');
+    'Switch Edison off and on, check the USB cable and connect again. Press the «how to connect Edison» button to see the steps.',
+    'Apaga y enciende el Edison, revisa el cable USB y vuelve a conectar. Pulsa el botón «cómo conectar Edison» para ver los pasos.',
+    'Apaga i encén l’Edison, revisa el cable USB i torna a connectar. Prem el botó «com connectar Edison» per veure els passos.');
 
 export const ORDER = {forward: 1, backward: 2, spinRight: 3, spinLeft: 4, leds: 5, beep: 6, sensor: 7, ping: 9};
 export const SENSOR = {obstacle: 1, line: 2, leftLight: 3, rightLight: 4, keypad: 5, clap: 6};
@@ -62,13 +67,50 @@ export const encodeOrder = (id, command, value) => {
     return (id * 4096) + (command * 256) + value;
 };
 
-const command = (code, b2 = 0, b3 = 0, b4 = 0, b5 = 0) => new Uint8Array([HEADER, code, b2, b3, b4, b5, 0, 0]);
+const command = (code, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0) => new Uint8Array([HEADER, code, b2, b3, b4, b5, b6, 0]);
 export const dataOutPacket = value => command(USB.dataOut, value & 0xff, (value >> 8) & 0xff, (value >> 16) & 0xff, (value >> 24) & 0xff);
 
 export const wheelsNeedProgram = () => tr(
     'With the USB cable plugged in, Edison does not turn its wheels (Microbric design). Press «program Edison» to load the blocks on the robot and run them without the cable.',
     'Con el cable USB conectado, el Edison no mueve las ruedas (así lo diseñó Microbric). Pulsa «programar Edison» para cargar los bloques en el robot y ejecutarlos sin cable.',
     'Amb el cable USB connectat, l’Edison no mou les rodes (així ho va dissenyar Microbric). Prem «programa l’Edison» per carregar els blocs al robot i executar-los sense cable.');
+
+// Header of a program upload: size and a 16-bit XOR of the bytes (even
+// positions as they are, odd positions shifted 8 bits), as the official app sends it.
+export const programChecksum = bytes => {
+    let sum = 0;
+    bytes.forEach((byte, index) => {
+        sum ^= index % 2 === 0 ? byte : byte << 8; // eslint-disable-line no-bitwise
+    });
+    return sum & 0xffff; // eslint-disable-line no-bitwise
+};
+export const programHeader = bytes => {
+    const sum = programChecksum(bytes);
+    return command(USB.putUserProgram, bytes.length & 0xff, bytes.length >> 8, 0, sum & 0xff, sum >> 8); // eslint-disable-line no-bitwise
+};
+const versionText = (data, start, length) => {
+    let text = '';
+    for (let index = start; index < Math.min(start + length, data.byteLength); index++) {
+        const code = data.getUint8(index);
+        if (code === 0) break;
+        text += String.fromCharCode(code);
+    }
+    return text;
+};
+
+/**
+ * The EdPy program made from blocks, compiled as Edison's firmware expects it.
+ * @param {string} code - EdPy program.
+ * @param {string} [firmware] - firmware version of the robot, if known.
+ * @returns {Uint8Array} the program bytes.
+ */
+export const edisonProgramBytes = (code, firmware = EDISON_FIRMWARE) => {
+    const bytes = compileEdPy(code, {edison: true, nameIds: firmware === EDISON_FIRMWARE});
+    if (bytes.length > EDISON_MAX_PROGRAM) {
+        throw new Error(tr(`The program is too long for Edison (${bytes.length} of ${EDISON_MAX_PROGRAM} bytes).`, `El programa es demasiado largo para el Edison (${bytes.length} de ${EDISON_MAX_PROGRAM} bytes).`, `El programa és massa llarg per a l’Edison (${bytes.length} de ${EDISON_MAX_PROGRAM} bytes).`));
+    }
+    return bytes;
+};
 
 const cancelled = () => new Error(tr('Command cancelled because Edison was stopped.', 'Orden cancelada por la parada de Edison.', 'Ordre cancel·lada per l’aturada de l’Edison.'));
 
@@ -84,6 +126,9 @@ export class EdisonLink {
         this.replyWaiters = [];
         this.ackWaiter = null;
         this.lastError = '';
+        this.pingTimeout = 3000;
+        this.uploadTimeout = 8000;
+        this.firmware = null;
     }
 
     isConnected () {
@@ -98,29 +143,16 @@ export class EdisonLink {
         }
         this.connecting = true;
         try {
-            const device = await navigator.usb.requestDevice({
-                filters: [{vendorId: EDISON_VENDOR_ID, productId: EDISON_PRODUCT_ID}]
-            });
-            this.device = device;
-            await device.open();
-            if (!device.configuration || device.configuration.configurationValue !== 1) {
-                await device.selectConfiguration(1);
+            await this.openDevice();
+            // The bridge answers a ping with its number. If it does not, the robot
+            // holds another program: Unifyscratch loads the bridge itself.
+            if (await this.pingBridge() !== BRIDGE_ID) {
+                await this.writeProgram(edisonProgramBytes(BRIDGE_SOURCE, this.firmware));
+                if (await this.pingBridge() !== BRIDGE_ID) {
+                    throw new Error(`${tr('The robot does not answer.', 'El robot no responde.', 'El robot no respon.')} ${bridgeHelp()}`);
+                }
             }
-            await device.claimInterface(0);
-            this.readLoop(device);
-            const version = await this.request(command(USB.firmwareVersion));
-            if (version.getUint8(2) === 0) {
-                throw new Error(tr('Edison is in firmware update mode. Update it with the official app.', 'Edison está en modo de actualización de firmware. Actualízalo con la app oficial.', 'L’Edison està en mode d’actualització de firmware. Actualitza’l amb l’app oficial.'));
-            }
-            await this.restartBridge();
             this.ready = true;
-            let answer;
-            try {
-                answer = await this.order(ORDER.ping, 0, 3000);
-            } catch (error) {
-                throw new Error(`${tr('The robot does not answer.', 'El robot no responde.', 'El robot no respon.')} ${bridgeHelp()}`);
-            }
-            if (answer !== BRIDGE_ID) throw new Error(`${tr('Unknown program on the robot.', 'Programa del robot desconocido.', 'Programa del robot desconegut.')} ${bridgeHelp()}`);
             this.lastError = '';
         } catch (error) {
             this.lastError = `${this.label}: ${error.message}`;
@@ -128,6 +160,84 @@ export class EdisonLink {
             throw new Error(this.lastError);
         } finally {
             this.connecting = false;
+        }
+    }
+
+    // Choose, open and identify the robot (once per page: an open robot is reused).
+    async openDevice () {
+        if (this.device && this.device.opened) return;
+        if (typeof navigator === 'undefined' || !navigator.usb) {
+            throw new Error(tr('WebUSB is not available. Use Chrome or Edge on HTTPS or localhost.', 'WebUSB no está disponible. Usa Chrome o Edge en HTTPS o localhost.', 'WebUSB no està disponible. Fes servir Chrome o Edge en HTTPS o localhost.'));
+        }
+        const device = await navigator.usb.requestDevice({
+            filters: [{vendorId: EDISON_VENDOR_ID, productId: EDISON_PRODUCT_ID}]
+        });
+        this.device = device;
+        await device.open();
+        if (!device.configuration || device.configuration.configurationValue !== 1) {
+            await device.selectConfiguration(1);
+        }
+        await device.claimInterface(0);
+        this.readLoop(device);
+        const version = await this.request(command(USB.firmwareVersion));
+        if (version.getUint8(2) === 0) {
+            throw new Error(tr('Edison is in firmware update mode. Update it with the official app.', 'Edison está en modo de actualización de firmware. Actualízalo con la app oficial.', 'L’Edison està en mode d’actualització de firmware. Actualitza’l amb l’app oficial.'));
+        }
+        const length = version.byteLength > 3 ? version.getUint8(3) : 0;
+        this.firmware = versionText(version, 4 + length, length) || null;
+    }
+
+    // Start the program on the robot and ask it for the bridge's number.
+    async pingBridge () {
+        await this.restartBridge();
+        this.ready = true;
+        try {
+            return await this.order(ORDER.ping, 0, this.pingTimeout);
+        } catch (error) {
+            return null;
+        } finally {
+            this.ready = false;
+        }
+    }
+
+    // Replace the program stored on the robot (header, then the whole program).
+    async writeProgram (bytes) {
+        this.ready = false;
+        this.epoch++;
+        if (this.ackWaiter) this.ackWaiter(null);
+        this.stoppedAt = Date.now();
+        await this.request(command(USB.stopProgram));
+        this.stoppedAt = Date.now();
+        await this.request(programHeader(bytes));
+        const done = await this.exchange(bytes, USB.putUserProgram, this.uploadTimeout);
+        if (done.byteLength < 3 || done.getUint8(2) !== 1) {
+            throw new Error(tr('Edison did not accept the program.', 'El Edison no ha aceptado el programa.', 'L’Edison no ha acceptat el programa.'));
+        }
+        this.stoppedAt = Date.now();
+    }
+
+    /**
+     * Load a program made from blocks on the robot, to run without the cable.
+     * @param {string} code - EdPy program.
+     * @returns {Promise<number>} size of the program loaded, in bytes.
+     */
+    async uploadProgram (code) {
+        if (this.connecting) throw new Error(tr('Connection busy.', 'Conexión ocupada.', 'Connexió ocupada.'));
+        edisonProgramBytes(code); // compile errors appear before choosing the robot
+        this.connecting = true;
+        try {
+            await this.openDevice();
+            const bytes = edisonProgramBytes(code, this.firmware);
+            await this.writeProgram(bytes);
+            this.lastError = '';
+            return bytes.length;
+        } catch (error) {
+            this.lastError = `${this.label}: ${error.message}`;
+            throw new Error(this.lastError);
+        } finally {
+            this.connecting = false;
+            // The live bridge is no longer on the robot: free the cable.
+            await this.close();
         }
     }
 
@@ -175,10 +285,15 @@ export class EdisonLink {
 
     // One USB command and its 8-byte reply.
     request (packet) {
+        return this.exchange(packet, packet[1], this.timeout);
+    }
+
+    // Send bytes and wait for the robot's reply with that command code.
+    exchange (packet, code, timeout = this.timeout) {
         if (!this.device || !this.device.opened) return Promise.reject(new Error(tr('Connect Edison first.', 'Conecta el Edison primero.', 'Connecta l’Edison primer.')));
         return new Promise((resolve, reject) => {
             const waiter = {
-                code: packet[1],
+                code,
                 resolve: data => {
                     clearTimeout(timer); // eslint-disable-line no-use-before-define
                     resolve(data);
@@ -191,7 +306,7 @@ export class EdisonLink {
             const timer = setTimeout(() => {
                 this.replyWaiters.splice(this.replyWaiters.indexOf(waiter), 1);
                 reject(new Error(tr('Edison did not answer in time.', 'Edison no respondió a tiempo.', 'L’Edison no ha respost a temps.')));
-            }, this.timeout);
+            }, timeout);
             this.replyWaiters.push(waiter);
             this.device.transferOut(1, packet).catch(error => {
                 clearTimeout(timer);
@@ -416,6 +531,14 @@ const blockClass = class EdisonV3 {
             code: '',
             problems: [tr('Build the program with the Edison blocks under «when green flag clicked» first.', 'Primero monta el programa con los bloques del Edison debajo de «al hacer clic en la bandera verde».', 'Primer munta el programa amb els blocs de l’Edison sota «quan es faci clic a la bandera verda».')]
         };
+        if (result.problems.length === 0) {
+            try {
+                edisonProgramBytes(result.code);
+                result.upload = () => this.link.uploadProgram(result.code);
+            } catch (error) {
+                result.problems = [error.message];
+            }
+        }
         openSetupGuide(`${id}Program`, {program: result});
         return result;
     }

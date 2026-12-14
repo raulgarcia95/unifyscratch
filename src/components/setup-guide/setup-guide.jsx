@@ -71,13 +71,14 @@ const copyWithFallback = code => {
 class SetupGuide extends React.PureComponent {
     constructor (props) {
         super(props);
-        this.state = {id: null, copied: null, program: null};
+        this.state = {id: null, copied: null, program: null, upload: null};
         this.files = {};
         this.handleOpen = this.handleOpen.bind(this);
         this.handleClose = this.handleClose.bind(this);
         this.handleKeyDown = this.handleKeyDown.bind(this);
         this.handleCopy = this.handleCopy.bind(this);
         this.handlePanelClick = this.handlePanelClick.bind(this);
+        this.handleUpload = this.handleUpload.bind(this);
     }
 
     componentDidMount () {
@@ -94,7 +95,7 @@ class SetupGuide extends React.PureComponent {
         const id = event.detail && event.detail.id;
         const program = event.detail && event.detail.program;
         if (program && programGuideFor(id)) {
-            this.setState({id, copied: null, program});
+            this.setState({id, copied: null, program, upload: null});
             return;
         }
         const guide = guideFor(id);
@@ -112,7 +113,19 @@ class SetupGuide extends React.PureComponent {
     }
 
     handleClose () {
-        this.setState({id: null, program: null});
+        if (this.state.upload && this.state.upload.busy) return;
+        this.setState({id: null, program: null, upload: null});
+    }
+
+    // Load the program on the robot; the click is the gesture the USB chooser needs.
+    handleUpload () {
+        const program = this.state.program;
+        if (!program || typeof program.upload !== 'function') return;
+        this.setState({upload: {busy: true}});
+        Promise.resolve()
+            .then(() => program.upload())
+            .then(size => this.setState({upload: {ok: true, size}}),
+                error => this.setState({upload: {ok: false, message: error && error.message}}));
     }
 
     handleKeyDown (event) {
@@ -135,6 +148,20 @@ class SetupGuide extends React.PureComponent {
 
     renderAction (action, locale) {
         const label = pickText(action.label, locale);
+        if (action.type === 'uploadProgram') {
+            if (!this.state.program || typeof this.state.program.upload !== 'function') return null;
+            return (
+                <button
+                    className={styles.primary}
+                    disabled={Boolean(this.state.upload && this.state.upload.busy)}
+                    key={label}
+                    type="button"
+                    onClick={this.handleUpload}
+                >
+                    {label}
+                </button>
+            );
+        }
         if (action.type === 'copyProgram') {
             return (
                 <button
@@ -176,6 +203,14 @@ class SetupGuide extends React.PureComponent {
                 {link.text}
             </a>
         );
+    }
+
+    renderUpload (guide, locale) {
+        const upload = this.state.upload;
+        if (!upload) return null;
+        if (upload.busy) return <p className={styles.note}>{pickText(guide.uploading, locale)}</p>;
+        if (upload.ok) return <p className={styles.ok}>{pickText(guide.uploaded, locale)}</p>;
+        return <p className={styles.error}>{upload.message || pickText(guide.uploadFailed, locale)}</p>;
     }
 
     renderProgram (guide, locale) {
@@ -221,6 +256,7 @@ class SetupGuide extends React.PureComponent {
                                 {guide.actions.map(action => this.renderAction(action, locale))}
                                 {links.map(link => this.renderLink(link))}
                             </div>
+                            {this.renderUpload(guide, locale)}
                             {this.state.copied === null ? null : (
                                 <p className={this.state.copied ? styles.ok : styles.error}>
                                     {this.state.copied ? (

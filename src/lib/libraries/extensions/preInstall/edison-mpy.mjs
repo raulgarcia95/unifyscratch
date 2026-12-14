@@ -17,6 +17,7 @@
 
 /* global BigInt */
 import {tr} from './runtime-texts.mjs';
+import {EDISON_CONSTANTS, EDISON_NAME_IDS} from './edison-names.mjs';
 
 // Exact whole numbers (BigInt without literals, for older JavaScript parsers).
 const ZERO = BigInt(0);
@@ -129,7 +130,7 @@ const fold = (op, a, b) => {
     }
 };
 
-const parseExpression = (tokens, line) => {
+const parseExpression = (tokens, line, constants) => {
     let position = 0;
     const peek = () => tokens[position];
     const take = kind => {
@@ -161,7 +162,14 @@ const parseExpression = (tokens, line) => {
         let node = atom();
         while (at('.', '(')) {
             if (take().kind === '.') {
-                node = {type: 'attr', object: node, name: take('name').value};
+                const name = take('name').value;
+                // Edison's compiler writes «Ed.<constant>» as its number.
+                if (constants && node.type === 'name' && node.name === 'Ed' &&
+                    Object.prototype.hasOwnProperty.call(constants, name) && !at('=')) {
+                    node = {type: 'int', value: BigInt(constants[name])};
+                } else {
+                    node = {type: 'attr', object: node, name};
+                }
             } else {
                 const args = [];
                 while (!at(')')) {
@@ -271,9 +279,9 @@ const parseExpression = (tokens, line) => {
     return {expression, take, at, peek, done: () => position >= tokens.length};
 };
 
-const parseLine = (text, line) => {
+const parseLine = (text, line, constants) => {
     const tokens = tokenize(text, line);
-    const parser = parseExpression(tokens, line);
+    const parser = parseExpression(tokens, line, constants);
     const {take, at, expression, done} = parser;
     const end = () => {
         if (!done()) throw fail(line, 'unexpected text at the end.', 'texto inesperado al final.', 'text inesperat al final.');
@@ -327,7 +335,7 @@ const parseLine = (text, line) => {
 };
 
 // Lines with their indentation become nested blocks.
-const parseProgram = source => {
+const parseProgram = (source, constants) => {
     const lines = source.split('\n');
     const root = {body: [], indent: 0};
     const stack = [root];
@@ -345,7 +353,7 @@ const parseProgram = source => {
         }
         while (indent < stack[stack.length - 1].indent) stack.pop();
         if (indent !== stack[stack.length - 1].indent) throw fail(line, 'wrong indentation.', 'sangría incorrecta.', 'sagnat incorrecte.');
-        const statement = parseLine(text.trim(), line);
+        const statement = parseLine(text.trim(), line, constants);
         const body = stack[stack.length - 1].body;
         if (statement.type === 'elif' || statement.type === 'else') {
             const owner = body[body.length - 1];
@@ -601,11 +609,18 @@ const SIGNED_JUMPS = new Set(['JUMP', 'POP_JUMP_IF_TRUE', 'POP_JUMP_IF_FALSE']);
 /**
  * Compile an EdPy program to a MicroPython .mpy file.
  * @param {string} source - the program text.
- * @param {string} [filename] - source name stored in the file.
+ * @param {object} [options] - how to write it.
+ * @param {boolean} [options.edison] - as Edison's own compiler does: Ed constants as
+ *     numbers, empty source name and the firmware's numbers for its built-in names.
+ * @param {boolean} [options.nameIds] - with edison, use the firmware's name numbers
+ *     (true, as the official compiler) or write every name in full (false).
+ * @param {string} [options.filename] - source name stored in the file.
  * @returns {Uint8Array} the .mpy bytes.
  */
-export const compileEdPy = (source, filename = 'unifyscratch.py') => {
-    const program = parseProgram(String(source).replace(/\r\n?/g, '\n'));
+export const compileEdPy = (source, {edison = false, nameIds = true, filename} = {}) => {
+    if (typeof filename !== 'string') filename = edison ? '' : 'unifyscratch.py';
+    const ids = edison && nameIds ? EDISON_NAME_IDS : {};
+    const program = parseProgram(String(source).replace(/\r\n?/g, '\n'), edison ? EDISON_CONSTANTS : null);
     const generator = new Generator();
     generator.block(program);
     generator.emit('LOAD_CONST_NONE', {stack: 1});
@@ -742,6 +757,10 @@ export const compileEdPy = (source, filename = 'unifyscratch.py') => {
     const out = [0x4d, 6, 0, SMALL_INT_BITS, ...vuint(qstrs.length), ...vuint(0)];
     const encoder = new TextEncoder();
     qstrs.forEach(text => {
+        if (Object.prototype.hasOwnProperty.call(ids, text)) {
+            out.push(...vuint((ids[text] * 2) + 1));
+            return;
+        }
         const bytes = encoder.encode(text);
         out.push(...vuint(bytes.length * 2), ...bytes, 0);
     });

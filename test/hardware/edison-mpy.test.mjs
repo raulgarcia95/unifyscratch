@@ -39,3 +39,20 @@ test('Edison compiler refuses what Edison cannot run, with the line number', () 
     refuses('else:\n    x = 1\n', /sin «if»/);
     refuses('x = (1 < 2 < 3)\n', /una sola comparación/);
 });
+
+// The .microbric files are what Microbric's own EdPy V3 compiler service answered
+// for the same programs (2026-12-14, firmware v1.5.0): in Edison mode the own
+// compiler must give exactly those bytes.
+test('in Edison mode the own compiler gives the same bytes as Microbric\'s compiler', () => {
+    ['bloques', 'ejemplo', 'puente'].forEach(name => {
+        const source = readFileSync(new URL(`${name}.py`, folder), 'utf8');
+        const expected = readFileSync(new URL(`${name}.microbric`, folder));
+        assert.equal(Buffer.from(compileEdPy(source, {edison: true})).toString('hex'), expected.toString('hex'), name);
+    });
+    // Without the firmware's name numbers every name is written in full.
+    const full = Buffer.from(compileEdPy('import Ed\nEd.PlayBeep()\n', {edison: true, nameIds: false})).toString('latin1');
+    assert.ok(full.includes('PlayBeep\0'));
+    // Constants become numbers: Ed.ON is 1, Ed.TEMPO_MEDIUM is 125.
+    const constants = Buffer.from(compileEdPy('import Ed\nEd.Tempo = Ed.TEMPO_MEDIUM\nEd.LeftLed(Ed.ON)\n', {edison: true}));
+    assert.ok(!Buffer.from(constants).toString('latin1').includes('TEMPO_MEDIUM'));
+});

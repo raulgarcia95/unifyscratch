@@ -31,7 +31,7 @@ Al pulsar la bandera roja, ocultar la página o desconectar, las extensiones det
 | [Blue-Bot](#blue-bot-tts) | Bluetooth | Nada |
 | [Tale-Bot Pro](#tale-bot-pro-matatalab) | Bluetooth | Nada |
 | [Dash](#dash-wonder-workshop) | Bluetooth | Nada |
-| [Edison V3](#edison-v3-microbric) | USB en vivo (luces, sonido, sensores) o programa sin cable | Programa puente EdPy para el modo en vivo; botón «programar Edison» para que se mueva solo |
+| [Edison V3](#edison-v3-microbric) | USB en vivo (luces, sonido, sensores) o programa sin cable | Nada más: Unifyscratch carga el programa puente y los programas por USB; botón «programar Edison» para que se mueva solo |
 
 ### mBot2 (Makeblock)
 
@@ -129,9 +129,9 @@ La tarjeta «Arduino (original)» es otra extensión, de terceros (ver más abaj
 ### Edison V3 (Microbric)
 
 - **Conexión:** cable USB (WebUSB) para el modo en vivo; sin cable cuando se le carga un programa.
-- **Cómo funciona:** en vivo, el robot ejecuta un pequeño programa puente en EdPy que recibe números por USB, ejecuta la orden correspondiente y la confirma: luces, pitido y sensores. Con el cable USB conectado el Edison V3 no mueve las ruedas (lo indica Microbric en la app EdPy V3), así que los bloques de movimiento no se envían en vivo y avisan de ello. Para que se desplace, el botón «programar Edison» convierte el programa de la bandera verde del objeto en un programa EdPy (bucles, esperas, condiciones, variables y bloques del Edison) que se carga con la app oficial y se ejecuta solo con el botón triángulo.
-- **Qué necesita:** la app oficial EdPy V3 para cargar el programa puente (una vez) o el programa generado ([static/extensions/edison](static/extensions/edison)).
-- **Cómo se creó:** programa puente, conversor a EdPy y extensión propios. El formato de los paquetes USB es el que usa la app web oficial de Microbric.
+- **Cómo funciona:** en vivo, el robot ejecuta un pequeño programa puente que recibe números por USB, ejecuta la orden correspondiente y la confirma: luces, pitido y sensores. Si al conectar el robot no tiene el puente, Unifyscratch lo compila y lo graba por USB automáticamente. Con el cable USB conectado el Edison V3 no mueve las ruedas (lo indica Microbric en la app EdPy V3), así que los bloques de movimiento no se envían en vivo y avisan de ello. Para que se desplace, el botón «programar Edison» convierte el programa de la bandera verde del objeto en un programa EdPy (bucles, esperas, condiciones, variables y bloques del Edison), lo compila en el navegador y lo graba en el robot por USB; después se desconecta el cable y se ejecuta con el botón triángulo.
+- **Qué necesita:** solo el cable USB y Chrome o Edge. No hace falta la app EdPy (sigue disponible el enlace y la opción de copiar el código para quien prefiera usarla).
+- **Cómo se creó:** programa puente, conversor a EdPy, compilador a bytecode MicroPython (.mpy v6, comprobado byte a byte contra mpy-cross 1.27 y contra el compilador de Microbric) y extensión propios ([edison-mpy.mjs](src/lib/libraries/extensions/preInstall/edison-mpy.mjs)). El formato de los paquetes USB y de la grabación es el que usa la app web oficial de Microbric; la tabla de constantes y nombres del firmware v1.5.0 está en [edison-names.mjs](src/lib/libraries/extensions/preInstall/edison-names.mjs).
 
 ### Extensiones de robots y placas que no son propias
 
