@@ -167,3 +167,4 @@ npm run test:hardware
 - Cómo funcionan las extensiones: [docs/unifiscratch.md](docs/unifiscratch.md)
 - Estado de cada extensión: [docs/extensions-audit.md](docs/extensions-audit.md)
 - Cómo se publica el sitio: [docs/publication.md](docs/publication.md)
+- Editor publicado: https://raulgarcia95.github.io/unifyscratch/
