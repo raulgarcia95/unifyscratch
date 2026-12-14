@@ -98,7 +98,7 @@ export const scratchToEdPy = blocks => {
         operator_add: '+',
         operator_subtract: '-',
         operator_multiply: '*',
-        operator_divide: '/',
+        operator_divide: '//',
         operator_mod: '%',
         operator_lt: '<',
         operator_gt: '>',
